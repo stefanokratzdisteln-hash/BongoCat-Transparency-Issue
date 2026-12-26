@@ -1,0 +1,237 @@
+// Windows .NET Framework 4.x. Runs only at launch or on an explicit management command.
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Windows.Forms;
+
+internal static class Launcher
+{
+    static readonly string Home = AppDomain.CurrentDomain.BaseDirectory;
+    static readonly string Store = Path.Combine(Home, "Backups");
+    static string manifest, level, globals, game;
+
+    static void Check(bool ok, string why)
+    {
+        if (!ok) throw new InvalidDataException(why);
+    }
+    static bool IsGameOpen()
+    {
+#if TESTING
+        return File.Exists(Path.Combine(Home, "simulated-running.flag"));
+#else
+        var matches = Process.GetProcessesByName("BongoCat");
+        foreach (var p in matches) p.Dispose();
+        return matches.Length != 0;
+#endif
+    }
+    static string Hash(byte[] bytes)
+    {
+        using (var sha = SHA256.Create())
+            return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "");
+    }
+    static byte[] Read(string path)
+    {
+        var f = new FileInfo(path);
+        Check(f.Exists && f.Length > 0 && f.Length <= 67108864 &&
+              (f.Attributes & FileAttributes.ReparsePoint) == 0, "Missing or unexpected " + f.Name);
+        return File.ReadAllBytes(path);
+    }
+    static string Field(string vdf, string key, bool optional = false)
+    {
+        var rows = Regex.Matches(vdf, "(?im)^[ \\t]*\"" + key + "\"[ \\t]+\"([^\"]*)\"[ \\t]*\\r?$");
+        if (optional && rows.Count == 0) return "";
+        Check(rows.Count == 1, "Missing or ambiguous Steam field: " + key);
+        return rows[0].Groups[1].Value;
+    }
+    static string Build()
+    {
+        var vdf = Encoding.UTF8.GetString(Read(manifest)).TrimStart('\uFEFF');
+        string id = Field(vdf, "buildid"), target = Field(vdf, "TargetBuildID", true);
+        Check(Field(vdf, "appid") == "3419430" && Field(vdf, "installdir") == "BongoCat" &&
+              Regex.IsMatch(id, "^[0-9]{1,16}$"), "Unexpected Steam manifest");
+        Check(Field(vdf, "StateFlags") == "4" && (target == "" || target == "0" || target == id),
+              "Steam has not finished updating");
+        return id;
+    }
+    static void Backup(byte[] original, string build, string hash)
+    {
+        string dir = Path.Combine(Store, build);
+        Directory.CreateDirectory(dir);
+        string path = Path.Combine(dir, hash + ".original");
+        if (!File.Exists(path))
+        {
+            string tmp = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                using (var fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    fs.Write(original, 0, original.Length);
+                    fs.Flush(true);
+                }
+                Check(Hash(Read(tmp)) == hash, "Backup write failed");
+                File.Move(tmp, path);
+            }
+            finally { if (File.Exists(tmp)) File.Delete(tmp); }
+        }
+        Check(Hash(Read(path)) == hash, "Backup verification failed");
+    }
+    static bool HasOriginal(string hash)
+    {
+        if (!Directory.Exists(Store)) return false;
+        foreach (string dir in Directory.GetDirectories(Store))
+        {
+            if (!Regex.IsMatch(Path.GetFileName(dir), "^[0-9]{1,16}$")) continue;
+            string backup = Path.Combine(dir, hash + ".original");
+            if (File.Exists(backup) && Hash(Read(backup)) == hash) return true;
+        }
+        return false;
+    }
+    static void Replace(byte[] next, string before, string after, string build, string globalHash)
+    {
+        string tmp = level + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        string old = tmp + ".previous";
+        try
+        {
+            File.WriteAllBytes(tmp, next);
+            Check(Hash(Read(tmp)) == after && Hash(Read(globals)) == globalHash &&
+                  Hash(Read(level)) == before && Build() == build && !IsGameOpen(),
+                  "State changed during check");
+            File.Replace(tmp, level, old);
+            if (Hash(Read(old)) != before || Hash(Read(level)) != after)
+            {
+                if (Hash(Read(level)) == after)
+                    File.Replace(old, level, tmp);
+                throw new IOException("File changed during replacement. Check your Steam installation.");
+            }
+            File.Delete(old);
+        }
+        finally { if (File.Exists(tmp)) File.Delete(tmp); }
+    }
+    static string RunCheck(string mode)
+    {
+        if (mode != "--status") Check(!IsGameOpen(), "BongoCat is already running");
+        string build = Build();
+        byte[] scene = Read(level), g = Read(globals);
+        int[] pos = BongoCatLayout.Locate(scene, g);
+        string before = Hash(scene);
+        bool enabled = scene[pos[0]] == 1;
+        string prefix = "Steam " + build + " | ";
+        if (mode == "--status" || enabled == (mode != "--restore"))
+            return prefix + (enabled ? "ON" : "OFF") + " | unchanged | " + before;
+        byte[] next = (byte[])scene.Clone();
+        next[pos[0]] = next[pos[1]] = (byte)(enabled ? 0 : 1);
+        int[] confirm = BongoCatLayout.Locate(next, g);
+        Check(pos[0] == confirm[0] && pos[1] == confirm[1], "Layout validation failed");
+        string after = Hash(next);
+        if (enabled) Check(HasOriginal(after), "No exact original backup for this scene");
+        else Backup(scene, build, before);
+        Replace(next, before, after, build, Hash(g));
+        return prefix + (enabled ? "OFF | restored" : "ON | repaired") + " | " + after;
+    }
+
+    // Windows CommandLineToArgvW quoting. Never pass game arguments through a shell.
+    internal static string Quote(string value)
+    {
+        var result = new StringBuilder("\"");
+        int slashes = 0;
+        foreach (char c in value)
+        {
+            if (c == '\\') { ++slashes; continue; }
+            result.Append('\\', c == '"' ? slashes * 2 + 1 : slashes);
+            result.Append(c);
+            slashes = 0;
+        }
+        return result.Append('\\', slashes * 2).Append('"').ToString();
+    }
+    static void Log(string msg)
+    {
+        try { File.WriteAllText(Path.Combine(Home, "status.txt"), DateTime.Now.ToString("s") +
+              " | v2 | " + msg + Environment.NewLine, Encoding.UTF8); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+    static int Execute(string[] args, bool steam)
+    {
+        string apps = File.ReadAllText(Path.Combine(Home, "steamapps.path"), Encoding.UTF8).Trim();
+        Check(Regex.IsMatch(apps, @"^[a-zA-Z]:[\\/]"), "Invalid Steam library path");
+        apps = Path.GetFullPath(apps);
+        manifest = Path.Combine(apps, "appmanifest_3419430.acf");
+        string dir = Path.Combine(apps, "common", "BongoCat");
+        game = Path.Combine(dir, "BongoCat.exe");
+        level = Path.Combine(dir, "BongoCat_Data", "level0");
+        globals = Path.Combine(dir, "BongoCat_Data", "globalgamemanagers.assets");
+        if (steam)
+        {
+            Check(args.Length >= 2 && File.Exists(game) &&
+                  String.Equals(Path.GetFullPath(args[1]), game, StringComparison.OrdinalIgnoreCase),
+                  "Expected the installed BongoCat.exe. Check the Steam launch options.");
+            if (IsGameOpen()) { Log("Already running. Skipped duplicate launch."); return 0; }
+        }
+        var sw = Stopwatch.StartNew();
+        string status;
+        try { status = RunCheck(args[0]); }
+        catch (Exception ex)
+        {
+            if (!steam) throw;
+            // Unknown update layouts must not block use of the unmodified game.
+            status = "SKIPPED | " + ex.Message;
+        }
+        status += " | check=" + sw.ElapsedMilliseconds + "ms";
+        if (!steam) { Console.WriteLine(status); return 0; }
+        if (IsGameOpen()) { Log(status + " | already running"); return 0; }
+        var tail = new StringBuilder();
+        for (int i = 2; i < args.Length; ++i) tail.Append(Quote(args[i])).Append(' ');
+        var info = new ProcessStartInfo(game, tail.ToString()) { WorkingDirectory = dir, UseShellExecute = false };
+        Process child;
+        try { child = Process.Start(info); }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            if (ex.NativeErrorCode != 740) throw;
+            // Honor an existing Windows "Run as administrator" flag on the game only.
+            info.UseShellExecute = true;
+            child = Process.Start(info);
+        }
+        if (child != null) child.Dispose();
+        Log(status + " | launched");
+        return 0;
+    }
+    [STAThread]
+    static int Main(string[] args)
+    {
+        bool steam = args.Length > 0 && args[0] == "--steam";
+        if (!steam && (args.Length != 1 || (args[0] != "--status" && args[0] != "--enable" && args[0] != "--restore")))
+            return 2;
+        try
+        {
+#if TESTING
+            string lockName = @"Local\BongoCatHover.Tests." + Hash(Encoding.UTF8.GetBytes(Home));
+#else
+            const string lockName = @"Local\BongoCatHover3419430.Edit";
+#endif
+            using (var gate = new Mutex(false, lockName))
+            {
+                try { if (!gate.WaitOne(5000)) return 3; }
+                catch (AbandonedMutexException) { }
+                try { return Execute(args, steam); }
+                finally { gate.ReleaseMutex(); }
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!steam) Console.WriteLine("ERROR | " + ex.Message);
+            else
+            {
+                Log("ERROR | " + ex.Message);
+#if !TESTING
+                MessageBox.Show(ex.Message + "\n\nPlease check Bongo Cat's Steam launch options.",
+                                "Bongo Cat Hover", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+#endif
+            }
+            return 1;
+        }
+    }
+}
