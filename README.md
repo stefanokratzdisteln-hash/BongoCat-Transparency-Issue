@@ -8,6 +8,10 @@ Make **Translucent on Hover** the default in the Windows Steam edition of Bongo 
 
 **[Download the v2 installer for Windows x64](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/BongoCat-Hover-v2-Setup-x64.exe)** · [SHA-256 checksums](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/SHA256SUMS.txt) · [Release notes](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2)
 
+**v1 and v2 are unsigned.** The [v2.1 release workflow](./.github/workflows/windows.yml) requires SignPath Foundation approval and verified signatures on both the installer and the embedded launcher. See [Releases](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases) for published builds. A passing test run alone does not indicate a signed release.
+
+[Code signing policy](./CODE_SIGNING.md) · [MIT license](./LICENSE) · [Windows build results](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/actions/workflows/windows.yml)
+
 This unofficial tool edits two values in `BongoCat_Data\level0`, one for the setting and one for its checkmark. It backs up the original before writing. It leaves inventory, progress and registry preferences alone. The [game developer explains why the setting normally resets](https://steamcommunity.com/app/3419430/discussions/0/588437021425671820/).
 
 > **If you cannot click the cat**, focus Bongo Cat using the taskbar or **Alt+Tab**, then press **F4**. This turns off hover transparency for the current session and also exits Gaming Mode.
@@ -89,10 +93,13 @@ Tested with Steam build `27626659`. Future game layouts may differ. A game confi
 
 The v2 tag preserves the original launcher sources. The [installer build files](./packaging) and bilingual documentation are on the default branch. The source package also supports `安装启动检查.cmd` for automatic setup, `生成启动选项.cmd` for manual setup and `只读检查.cmd` for status. These scripts use Windows PowerShell 5.1 and the .NET Framework compiler.
 
+The [original v2 installer sources](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/19d65dff42f06912b35aa01b39146e125ea5dd78) remain available. Local builds from `main` produce unsigned v2.1 development files. Only the [maintainer signing process](./packaging/signpath/README.md) can publish a signed v2.1 release. The MIT license applies to this tool. Steam and the game are distributed separately.
+
 Run these commands from the repository root. Supply an original scene and matching globals for the integration tests. Do not publish game files, backups, registry snapshots or Steam account data.
 
 ```powershell
 powershell.exe -NoProfile -File .\packaging\Build.ps1
+powershell.exe -NoProfile -File .\tests\Build.ps1
 powershell.exe -NoProfile -File .\tests\Options.ps1
 powershell.exe -NoProfile -File .\tests\Launch.ps1 -Original "D:\copy\level0" -Globals "D:\copy\globalgamemanagers.assets"
 powershell.exe -NoProfile -File .\tests\Setup.ps1 -Original "D:\copy\level0" -Globals "D:\copy\globalgamemanagers.assets"

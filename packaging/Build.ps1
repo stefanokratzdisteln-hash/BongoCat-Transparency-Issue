@@ -1,14 +1,18 @@
-# Build the installer with the unmodified v2 launcher as its only file payload.
+# Windows PowerShell 5.1. Build both files locally or split the build for SignPath.
 #requires -Version 5.1
-[CmdletBinding()]
-param([string]$OutputDir = (Join-Path (Split-Path $PSScriptRoot -Parent) 'dist'))
+[CmdletBinding(DefaultParameterSetName='Local')]
+param(
+    [string]$OutputDir = (Join-Path (Split-Path $PSScriptRoot -Parent) 'dist'),
+    [Parameter(ParameterSetName='Launcher', Mandatory)][switch]$LauncherOnly,
+    [Parameter(ParameterSetName='Installer', Mandatory)][string]$SignedLauncher
+)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 $csc=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $tmp=Join-Path ([IO.Path]::GetTempPath()) ('hover-'+[guid]::NewGuid().ToString('N'))
 $null=[IO.Directory]::CreateDirectory($tmp)
 $out=[IO.Directory]::CreateDirectory($OutputDir).FullName
-$asset='BongoCat-Hover-v2-Setup-x64.exe'
+$asset='BongoCat-Hover-v2.1-Setup-x64.exe'
 $icon=Join-Path $tmp 'Hover.ico'
 $launcher=Join-Path $tmp 'BongoCatHover.exe'
 $setup=Join-Path $tmp $asset
@@ -50,15 +54,24 @@ function New-SetupIcon {
 }
 
 try {
+    $opts=@('/nologo','/target:winexe','/optimize+','/platform:x64','/codepage:65001','/warnaserror+',"/resource:$repo\LICENSE,LICENSE")
+    if ($PSCmdlet.ParameterSetName -eq 'Installer') {
+        [IO.File]::Copy((Get-Item -LiteralPath $SignedLauncher).FullName,$launcher)
+        & "$PSScriptRoot\Verify.ps1" -Launcher $launcher
+    } else {
+        & $csc @opts "/out:$launcher" "$repo\Launcher.cs" "$repo\BongoCat-Layout.cs"
+        if ($LASTEXITCODE) { throw 'Launcher build failed.' }
+        [IO.File]::Copy($launcher,(Join-Path $out 'BongoCatHover.exe'),$true)
+        if ($LauncherOnly) { return }
+    }
     New-SetupIcon
-    $opts=@('/nologo','/target:winexe','/optimize+','/platform:x64','/codepage:65001','/warnaserror+')
-    & $csc @opts "/out:$launcher" "$repo\Launcher.cs" "$repo\BongoCat-Layout.cs"
-    if ($LASTEXITCODE) { throw 'Launcher build failed.' }
     $opts+=@("/out:$setup","/win32icon:$icon","/win32manifest:$PSScriptRoot\Setup.manifest","/resource:$launcher,BongoCatHover.exe")
     & $csc @opts "$PSScriptRoot\Setup.cs" "$PSScriptRoot\SetupEngine.cs" "$PSScriptRoot\SteamOptions.cs"
     if ($LASTEXITCODE) { throw 'Setup build failed.' }
     $target=Join-Path $out $asset
     [IO.File]::WriteAllBytes($target,[IO.File]::ReadAllBytes($setup))
+    # The signed release gets a new checksum only after both signatures pass.
+    if ($SignedLauncher) { return }
     $sha=[Security.Cryptography.SHA256]::Create()
     try { $hash=[BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($target))).Replace('-','').ToLowerInvariant() }
     finally { $sha.Dispose() }

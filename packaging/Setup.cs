@@ -11,8 +11,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Bongo Cat Hover Setup")]
 [assembly: AssemblyProduct("Bongo Cat Hover")]
 [assembly: AssemblyDescription("Install or restore the unofficial Steam hover setting for Windows")]
-[assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyFileVersion("2.1.0.0")]
 
 internal sealed class SetupWindow : Form
 {
@@ -74,7 +74,7 @@ internal sealed class SetupWindow : Form
             SizeMode = PictureBoxSizeMode.Zoom, Image = Icon.ToBitmap() };
         Controls.Add(logo);
         Caption("Bongo Cat Hover", 82, 22, 260, 48, 19, Ink, true);
-        Caption("v2", 342, 28, 65, 40, 12, Accent, true);
+        Caption("v2.1", 342, 28, 75, 40, 12, Accent, true);
         language = ButtonAt(483, 28, 117, false);
         language.Click += delegate { SetupEngine.Chinese = !SetupEngine.Chinese; UpdateLabels(); };
         introduction = Caption("", 29, 75, 578, 44, 10, Muted, false);

@@ -8,6 +8,10 @@
 
 **[下载 Windows x64 版 v2 安装包](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/BongoCat-Hover-v2-Setup-x64.exe)** · [SHA-256 校验文件](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/SHA256SUMS.txt) · [发布说明](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2)
 
+**v1 和 v2 均未签名。** [v2.1 发布工作流](./.github/workflows/windows.yml)要求项目获得 SignPath Foundation 批准，且安装包和内嵌启动器的签名都通过验证。请在[发布页](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases)查看已发布的版本。测试通过本身不能说明已发布签名版。
+
+[代码签名政策（Code signing policy）](./CODE_SIGNING.md) · [MIT 许可证](./LICENSE) · [Windows 构建结果](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/actions/workflows/windows.yml)
+
 本工具由第三方制作，修改 `BongoCat_Data\level0` 中的两个值，分别控制悬停开关和界面勾选标记。写入前会备份原文件，不改动物品、进度或注册表偏好设置。[游戏开发者解释了重启时清除勾选的原因](https://steamcommunity.com/app/3419430/discussions/0/588437021425671820/)。
 
 > **如果无法点击猫咪**，请通过任务栏或 **Alt+Tab** 切回 Bongo Cat，再按 **F4**。这会关闭本次运行的悬停半透明，同时退出游戏模式。
@@ -89,10 +93,13 @@ Get-FileHash -Algorithm SHA256 .\BongoCat-Hover-v2-Setup-x64.exe
 
 v2 标签保留了原始启动器源码。[安装器构建文件](./packaging)和双语文档位于默认分支。源码包还提供 `安装启动检查.cmd` 用于自动配置、`生成启动选项.cmd` 用于手动配置、`只读检查.cmd` 用于查看状态。这些脚本使用 Windows PowerShell 5.1 和 .NET Framework 编译器。
 
+[原始 v2 安装包源码](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/19d65dff42f06912b35aa01b39146e125ea5dd78)仍可获取。使用 `main` 在本机构建会生成未签名的 v2.1 开发文件。签名版 v2.1 须经[维护者签名流程](./packaging/signpath/README.md)发布。MIT 许可证适用于本工具。Steam 和游戏由各自的发行方单独提供。
+
 请在仓库根目录执行以下命令。集成测试需要自行提供同一版本的原始场景和全局文件。请勿上传游戏文件、备份、注册表快照或 Steam 账户数据。
 
 ```powershell
 powershell.exe -NoProfile -File .\packaging\Build.ps1
+powershell.exe -NoProfile -File .\tests\Build.ps1
 powershell.exe -NoProfile -File .\tests\Options.ps1
 powershell.exe -NoProfile -File .\tests\Launch.ps1 -Original "D:\copy\level0" -Globals "D:\copy\globalgamemanagers.assets"
 powershell.exe -NoProfile -File .\tests\Setup.ps1 -Original "D:\copy\level0" -Globals "D:\copy\globalgamemanagers.assets"
