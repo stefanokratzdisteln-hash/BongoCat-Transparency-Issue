@@ -3,7 +3,7 @@
 # A deployment test pass is independent of the WACK result and Store certification.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][string]$PackageFullName,
+    [Parameter(Mandatory)][string]$PackagePath,
     [Parameter(Mandatory)][string]$ReportDir
 )
 $ErrorActionPreference = 'Stop'
@@ -51,10 +51,10 @@ try {
     $folder = [IO.Directory]::CreateDirectory($path).FullName
     $report = Join-Path $folder 'Certification.xml'
     if (Test-Path -LiteralPath $report) { throw 'A fresh certification report directory is required.' }
-    $apps = @(Get-AppxPackage -Name 'HoverTransparencyHelper.Preview')
-    if ($apps.Count -ne 1 -or $apps[0].PackageFullName -cne $PackageFullName -or
-        $apps[0].Publisher -cne 'CN=HoverTransparencyHelperPreview') {
-        throw 'The requested preview package is not installed.'
+    $PackagePath=(Get-Item -LiteralPath $PackagePath).FullName
+    if (!$PackagePath.StartsWith($temp,[StringComparison]::OrdinalIgnoreCase) -or
+        [IO.Path]::GetFileName($PackagePath) -cne 'HoverTransparencyHelper-Preview-2.0.1.0-x64.msix') {
+        throw 'Expected the preview package created by this test.'
     }
 
     $roots = @(
@@ -76,9 +76,9 @@ try {
     if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -notlike 'Microsoft*') {
         throw 'Cannot verify the preinstalled Microsoft appcert.exe.'
     }
-    Write-Host "WACK using $appcert for $PackageFullName."
+    Write-Host "WACK using $appcert on the signed test package."
     if ((Invoke-AppCert 'reset' 'reset' 30) -ne 0) { throw 'appcert reset failed.' }
-    $command = 'test -packagefullname "{0}" -reportoutputpath "{1}"' -f $PackageFullName,$report
+    $command = 'test -appxpackagepath "{0}" -reportoutputpath "{1}"' -f $PackagePath,$report
     $exit = Invoke-AppCert 'test' $command 300
     if (![IO.File]::Exists($report)) { throw "No XML report was generated (exit $exit)." }
     $xml = [xml]::new()
@@ -103,11 +103,11 @@ try {
         Get-Content -LiteralPath "$folder\test.out.log","$folder\test.err.log" -ErrorAction SilentlyContinue |
             Select-Object -Last 16 | ForEach-Object { Write-Host $_ }
     }
-    $issues = @($xml.SelectNodes("//*[@RESULT='FAIL' or @RESULT='Fail' or @RESULT='Failed' or @RESULT='FAILED']"))
+    $issues = @($xml.SelectNodes("//TEST[RESULT='FAIL' or @RESULT='FAIL']"))
     Write-Host "WACK OVERALL_RESULT=$result, failed checks=$($issues.Count)."
     foreach ($issue in ($issues | Select-Object -First 10)) {
         $name = ($issue.GetAttribute('NAME') -replace '[\r\n]+',' ').Trim()
-        Write-Warning "WACK failed check $($issue.LocalName) $name"
+        Write-Warning "WACK $name (optional=$($issue.GetAttribute('OPTIONAL'))) $($issue.SelectSingleNode('.//MESSAGE/@TEXT').Value)"
     }
     if ($exit -ne 0 -or $result -notin 'Pass','Passed' -or $issues.Count) {
         throw "No clean WACK pass. Review Certification.xml and rerun on a supported Windows desktop."
