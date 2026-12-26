@@ -1,46 +1,99 @@
-# Bongo Cat Hover · v2
+<p align="right">
+  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a>
+</p>
 
-Windows 版 Steam Bongo Cat（App ID `3419430`）的非官方小工具。启动游戏之前检查「鼠标悬停时半透明」及勾选标记，需要时备份并开启。游戏启动后检查器立即退出，不设登录启动项、计划任务或托盘进程。
+# Bongo Cat Hover
 
-| 版本 | 运行时机 | 游戏运行期间 |
+Make **Translucent on Hover** the default in the Windows Steam edition of Bongo Cat (App ID `3419430`). Move the pointer over the cat to fade it, then move away to bring it back.
+
+**[Download the v2 installer for Windows x64](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/BongoCat-Hover-v2-Setup-x64.exe)** · [SHA-256 checksums](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/SHA256SUMS.txt) · [Release notes](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2)
+
+This unofficial tool edits two values in `BongoCat_Data\level0`, one for the setting and one for its checkmark. It backs up the original before writing. It leaves inventory, progress and registry preferences alone. The [game developer explains why the setting normally resets](https://steamcommunity.com/app/3419430/discussions/0/588437021425671820/).
+
+> **If you cannot click the cat**, focus Bongo Cat using the taskbar or **Alt+Tab**, then press **F4**. This turns off hover transparency for the current session and also exits Gaming Mode.
+
+## Choose a version
+
+| | [v1 · Tray watcher](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1) | [v2 · Launch check](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v2) |
 | --- | --- | --- |
-| [v1](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1) | 当前用户登录后每 10 秒检查 | PowerShell 托盘进程常驻，曾测得工作集约 102 MB |
-| v2 | 每次由 Steam 启动 Bongo Cat 前检查一次 | 检查器已退出，无常驻进程 |
+| When it runs | At Windows sign-in, then every 10 seconds | Once before each Steam launch of Bongo Cat |
+| After Steam updates or verifies the game | Rechecks after the files settle and the game closes | Rechecks at the next Steam launch |
+| While you play | PowerShell stays in the tray, about 102 MB observed on one PC | The launcher exits. No resident checker or sign-in task |
+| Steam launch options | No change | Adds a launcher for Bongo Cat only |
+| Backup location | `%LOCALAPPDATA%\BongoCatHover\Backups` | `Documents\BongoCatHover\Backups` |
 
-[游戏开发者解释过重启时清除勾选的原因](https://steamcommunity.com/app/3419430/discussions/0/588437021425671820/)。工具修改本地游戏文件，可能因更新失效。如果无法点击猫咪，通过 Alt+Tab 或任务栏切回 Bongo Cat 并按 **F4** 即可临时关闭。F4 也会退出游戏模式。
+**Choose v2 for normal use.** Use v1 if you need to leave Steam launch options unchanged and accept a background process. Run only one version at a time.
 
-## 安装
+## Install v2
 
-使用 64 位 Windows、Windows PowerShell 5.1 和系统自带的 .NET Framework 4.x 编译器。解压完整源码，保留所有文件。工具在本机编译启动器。请从可信来源获取源码并在运行前检查脚本。以下两种方式任选一种。
+Use Windows x64 with .NET Framework 4.8 and a local Steam library. Install Bongo Cat and run it once. The installer includes the compiled launcher. You do not need to compile the source or install a development kit.
 
-### 从 Steam 属性设置，其他游戏可以保持运行
+### Automatic setup
 
-1. 双击 **生成启动选项.cmd**。工具会检测 Steam 库、安装启动器，并停用本工具 v1 的托盘及登录启动项。
-2. 在 Steam 库中右键 **Bongo Cat → 属性 → 通用 → 启动选项**。如果框内已存在其他参数，请先保留原设置，避免直接覆盖。若为空，将脚本输出的整行粘贴进去，保留双引号和最后的 `%command%`。
-3. 下次通过 Steam 库或原来的 Steam 桌面快捷方式启动即可。直接运行游戏目录中的 BongoCat.exe 会跳过本次检查。启动器、备份和状态记录存放在 Windows 的“文档”文件夹下的 BongoCatHover 目录，请勿在使用期间移动它。若游戏原有的兼容性设置要求管理员权限，仍需在启动时确认 Windows 提示。
+1. Download `BongoCat-Hover-v2-Setup-x64.exe` above. The installer is **unsigned**. Verify its SHA-256 against `SHA256SUMS.txt` before running it. In PowerShell, from the download folder, run the command below.
+2. Save any work in other Steam games, then exit Bongo Cat and Steam normally. The installer never closes games for you.
+3. Run the installer, select **Install or repair**, and confirm. The installer stops if the account is ambiguous or Bongo Cat already has different launch options.
+4. Open Steam and launch Bongo Cat from the library or its original Steam desktop shortcut. Hover over the cat without touching the checkbox. Running `BongoCat.exe` directly skips the check.
 
-[Steam 启动选项帮助](https://help.steampowered.com/en/faqs/view/7D01-D2DD-D75E-2955) · [Windows 上使用 %command% 的示例](https://github.com/mtkennerly/ludusavi/blob/master/docs/help/game-launch-wrapping.md#steam)
+```powershell
+Get-FileHash -Algorithm SHA256 .\BongoCat-Hover-v2-Setup-x64.exe
+```
 
-### 退出 Steam 后自动配置
+The installer places `BongoCatHover.exe`, the library path and backups in the **BongoCatHover** folder under Windows **Documents**. Keep that folder in place. Keep or re-download the installer to disable checks or restore the original later.
 
-正常退出 Bongo Cat 和 Steam，再双击 **安装启动检查.cmd**。安装器仅设置当前 Steam 账户中 Bongo Cat 的启动选项，不覆盖已有的其他参数。无法识别唯一账户时请改用上面的属性设置。工具不主动关闭 Steam 或任何游戏。
+### Manual setup with Steam open
 
-## 状态、更新与还原
+1. Select **Set up manually** → **Install launcher** → **Copy launch option**.
+2. In Steam, right-click **Bongo Cat → Properties → General → Launch Options**. Paste the complete line, including the quotes and `%command%`. If the field contains other options, preserve them and resolve the conflict before proceeding.
+3. Close Properties and launch the game through Steam. The check runs on the next launch.
 
-- **只读检查.cmd** 显示磁盘默认值、启动选项和最近一次启动记录。日志位于 `文档\BongoCatHover\status.txt`。其中 `unchanged` 表示无需改动，`repaired` 表示已重新启用，`SKIPPED` 表示此次没有应用修复。磁盘上已开启和启动器已经接入 Steam 是两个独立状态。
-- Steam 更新或验证游戏文件后，在下一次由 Steam 启动时检查。工具不在后台轮询。它验证文件格式、组件类型及引用关系，重新定位字段，不依赖固定文件偏移。若版本不兼容或 Steam 仍在更新，保留文件并尝试正常启动游戏。无法保证未来版本都兼容。
-- 首次修改前，按构建编号和 SHA-256 把原版保存在 `文档\BongoCatHover\Backups`。安装时会复制校验通过的 v1 备份，并保留其原件。只改变 `BongoCat_Data\level0` 内的两个布尔值，写入后重新校验。工具不写入游戏注册表、物品或存档。
-- **仅停用自动检查.cmd** 在游戏和 Steam 退出后移除本工具的启动选项，保留当前游戏默认值。也可以只在 Steam 属性中删除由本工具生成的启动选项。
-- **还原原版并停用.cmd** 需要先退出游戏和 Steam。它解除本工具的启动选项，仅在可逐字节还原到已有备份的情况下恢复原版。若新版不兼容，先清除启动选项，再使用 Steam 验证游戏文件。
-- 若遇到路径错误（0x3），请确认“文档”中的启动器仍存在并重新生成启动选项，或先清空本工具的启动选项恢复直接启动。若游戏被移动到其他库，请重新安装或生成启动选项。卸载时先解除启动选项，确认还原成功后再删除本工具目录。
+[Steam launch options help](https://help.steampowered.com/en/faqs/view/7D01-D2DD-D75E-2955) · [Windows example using %command%](https://github.com/mtkennerly/ludusavi/blob/master/docs/help/game-launch-wrapping.md#steam)
 
-## 开发与测试
+### Upgrade from v1
 
-`BongoCat-Hover.ps1` 负责本机安装、管理和还原。`Launcher.cs` 和 `BongoCat-Layout.cs` 编译为一次性启动器。`SteamOptions.ps1` 在 Steam 完全退出时可对本游戏的选项作定点更改。`BongoCat-Compare.ps1` 仅供可选的注册表只读排查。
+Follow either v2 installation method. Setup copies verified v1 backups, retains the originals and stops the old tray watcher and its sign-in shortcut. If you change the Steam library later, run **Install or repair** again.
 
-以下测试使用临时文件和模拟进程。第二项需要自行提供同一版本的原始场景与对应全局文件。请勿上传游戏文件、备份、注册表快照或 Steam 配置。
+## Disable or restore v2
 
-    powershell.exe -NoProfile -File .\tests\Options.ps1
-    powershell.exe -NoProfile -File .\tests\Launch.ps1 -Original "D:\copy\level0" -Globals "D:\copy\globalgamemanagers.assets"
+Exit Bongo Cat and Steam. Open the same v2 installer and choose the action you need.
 
-已验证 Windows Steam 构建 27626659 的数据结构。测试覆盖更新覆盖文件、构建编号变化、备份和还原、未知结构、并发运行保护、参数传递以及检查器先于游戏退出。
+| Action | Result |
+| --- | --- |
+| **Disable checks** | Removes this tool’s launch option. Keeps the current game file, so hover may remain enabled. |
+| **Restore original** | Removes this tool’s launch option first, then restores the original when the resulting file exactly matches a verified backup. Keeps the backups. |
+
+**To uninstall**, first restore the original, confirm the tool’s launch option is gone and test a normal Steam launch. You can then delete the **BongoCatHover** folder under **Documents**. Save a copy of the backups first if you want to keep them.
+
+**If restoration fails**, checks may already be disabled. Keep the backups. Remove only this tool’s entry from Launch Options if it remains, then use **Properties → Installed Files → Verify integrity of game files** in Steam. Never copy an old build’s scene over a different build.
+
+## Install or restore v1
+
+1. [Download the v1 source ZIP](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/archive/refs/tags/v1.zip) and extract it. Use Windows PowerShell 5.1. If necessary, set `$apps` in `BongoCat-Hover.ps1` to your Steam library’s `steamapps` directory. The default is `D:\Program Files (x86)\Steam\steamapps`. Keep `BongoCat-Layout.cs` byte-for-byte unchanged.
+2. Exit Bongo Cat, run `只读检查.cmd` to check compatibility, then run `重新启用自动检查.cmd`. Wait for the tray to report that hover is on before launching the game.
+3. To stop the watcher but keep the game file, run `仅停用自动检查.cmd`. To restore the original, close Bongo Cat and run `还原原版并停用.cmd` from the v1 folder. Keep the backup folder until you verify the result.
+
+## Check status and troubleshoot
+
+Open `Documents\BongoCatHover\status.txt` after a Steam launch. The last entry reports what the launcher did.
+
+| Entry or symptom | What to do |
+| --- | --- |
+| `unchanged` | The setting was already on. No write was needed. |
+| `repaired` | The launcher restored the hover default before the game started. |
+| `SKIPPED` | Check the reason in the log. Finish any Steam update and try again. If the layout has changed, wait for a compatible release. |
+| `0x3` or no new log entry | Check that the launcher still exists under Documents. Reinstall it or clear the tool’s launch option to start the game directly. |
+
+Tested with Steam build `27626659`. Future game layouts may differ. A game configured to run as administrator can still display its normal Windows confirmation prompt.
+
+## Source and tests
+
+The v2 tag preserves the original launcher sources. The [installer build files](./packaging) and bilingual documentation are on the default branch. The source package also supports `安装启动检查.cmd` for automatic setup, `生成启动选项.cmd` for manual setup and `只读检查.cmd` for status. These scripts use Windows PowerShell 5.1 and the .NET Framework compiler.
+
+Run these commands from the repository root. Supply an original scene and matching globals for the integration tests. Do not publish game files, backups, registry snapshots or Steam account data.
+
+```powershell
+powershell.exe -NoProfile -File .\packaging\Build.ps1
+powershell.exe -NoProfile -File .\tests\Options.ps1
+powershell.exe -NoProfile -File .\tests\Launch.ps1 -Original "D:\copy\level0" -Globals "D:\copy\globalgamemanagers.assets"
+powershell.exe -NoProfile -File .\tests\Setup.ps1 -Original "D:\copy\level0" -Globals "D:\copy\globalgamemanagers.assets"
+```

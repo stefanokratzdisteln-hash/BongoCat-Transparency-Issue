@@ -13,3 +13,4 @@ Snapshots-*/
 Backups/
 status.txt
 watch.enabled
+/dist/
