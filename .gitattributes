@@ -1,0 +1,4 @@
+*.ps1 -text
+*.cmd -text
+*.cs -text
+*.md text eol=lf

@@ -1,0 +1,15 @@
+*.reg
+*.original
+*.bak
+*.vdf
+*.acf
+*.exe
+*.dll
+*.assets
+*.lnk
+*.tmp
+level0
+Snapshots-*/
+Backups/
+status.txt
+watch.enabled
