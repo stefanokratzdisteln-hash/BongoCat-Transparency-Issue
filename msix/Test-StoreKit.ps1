@@ -85,6 +85,24 @@ try {
     $xml.XmlResolver = $null
     $xml.Load($report)
     $result = $xml.DocumentElement.GetAttribute('OVERALL_RESULT')
+    # Only the dedicated hosted VM has run the probe. No user data is present.
+    if ($result -ne 'PASS') {
+        $nodes = @($xml.SelectNodes("//*") | Where-Object {
+            @($_.Attributes | Where-Object { $_.Value -match '^(?:fail|failed|failure|error)$' }).Count -gt 0
+        })
+        foreach ($node in ($nodes | Where-Object { $_.LocalName -ne 'REPORT' } | Select-Object -First 10)) {
+            $line = ($node.OuterXml -replace '\s+',' ')
+            Write-Host $line.Substring(0,[Math]::Min(3600,$line.Length))
+        }
+        $info = ($xml.DocumentElement.InnerText -replace '\s+',' ')
+        Write-Host $info.Substring(0,[Math]::Min(3000,$info.Length))
+        if ($nodes.Count -lt 2) {
+            $head = ($xml.DocumentElement.OuterXml -replace '\s+',' ')
+            Write-Host $head.Substring(0,[Math]::Min(3400,$head.Length))
+        }
+        Get-Content -LiteralPath "$folder\test.out.log","$folder\test.err.log" -ErrorAction SilentlyContinue |
+            Select-Object -Last 16 | ForEach-Object { Write-Host $_ }
+    }
     $issues = @($xml.SelectNodes("//*[@RESULT='FAIL' or @RESULT='Fail' or @RESULT='Failed' or @RESULT='FAILED']"))
     Write-Host "WACK OVERALL_RESULT=$result, failed checks=$($issues.Count)."
     foreach ($issue in ($issues | Select-Object -First 10)) {
