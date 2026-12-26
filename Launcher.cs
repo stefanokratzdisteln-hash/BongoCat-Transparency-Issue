@@ -8,15 +8,21 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
+#if !MSIX
 [assembly: System.Reflection.AssemblyTitle("Bongo Cat Hover Launcher")]
 [assembly: System.Reflection.AssemblyProduct("Bongo Cat Hover")]
 [assembly: System.Reflection.AssemblyDescription("Check the local hover setting before launching Bongo Cat from Steam")]
 [assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
 [assembly: System.Reflection.AssemblyFileVersion("2.1.0.0")]
+#endif
 
-internal static class Launcher
+internal static partial class Launcher
 {
+#if MSIX && !TESTING
+    static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "BongoCatHover");
+#else
     static readonly string Home = AppDomain.CurrentDomain.BaseDirectory;
+#endif
     static readonly string Store = Path.Combine(Home, "Backups");
     static string manifest, level, globals, game;
 
@@ -67,6 +73,8 @@ internal static class Launcher
     {
         string dir = Path.Combine(Store, build);
         Directory.CreateDirectory(dir);
+        foreach (string pathPart in new[] {Home, Store, dir})
+            Check((File.GetAttributes(pathPart) & FileAttributes.ReparsePoint) == 0, "Unexpected link in backup path");
         string path = Path.Combine(dir, hash + ".original");
         if (!File.Exists(path))
         {
@@ -91,6 +99,7 @@ internal static class Launcher
         foreach (string dir in Directory.GetDirectories(Store))
         {
             if (!Regex.IsMatch(Path.GetFileName(dir), "^[0-9]{1,16}$")) continue;
+            if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0) continue;
             string backup = Path.Combine(dir, hash + ".original");
             if (File.Exists(backup) && Hash(Read(backup)) == hash) return true;
         }
@@ -155,14 +164,23 @@ internal static class Launcher
     }
     static void Log(string msg)
     {
+#if MSIX && !TESTING
+        try {
+            Directory.CreateDirectory(Home);
+            string path = Path.Combine(Home, "store-status.txt");
+            if ((File.GetAttributes(Home) & FileAttributes.ReparsePoint) != 0 ||
+                (File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)) return;
+            File.WriteAllText(path, DateTime.Now.ToString("s") + " | MSIX | " + msg + Environment.NewLine, Encoding.UTF8);
+        }
+#else
         try { File.WriteAllText(Path.Combine(Home, "status.txt"), DateTime.Now.ToString("s") +
               " | v2.1 | " + msg + Environment.NewLine, Encoding.UTF8); }
+#endif
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
     }
-    static int Execute(string[] args, bool steam)
+    static void SetPaths(string apps)
     {
-        string apps = File.ReadAllText(Path.Combine(Home, "steamapps.path"), Encoding.UTF8).Trim();
         Check(Regex.IsMatch(apps, @"^[a-zA-Z]:[\\/]"), "Invalid Steam library path");
         apps = Path.GetFullPath(apps);
         manifest = Path.Combine(apps, "appmanifest_3419430.acf");
@@ -170,6 +188,15 @@ internal static class Launcher
         game = Path.Combine(dir, "BongoCat.exe");
         level = Path.Combine(dir, "BongoCat_Data", "level0");
         globals = Path.Combine(dir, "BongoCat_Data", "globalgamemanagers.assets");
+    }
+    static int Execute(string[] args, bool steam)
+    {
+#if MSIX && !TESTING
+        SetPaths(new SetupEngine().Library());
+#else
+        SetPaths(File.ReadAllText(Path.Combine(Home, "steamapps.path"), Encoding.UTF8).Trim());
+#endif
+        string dir = Path.GetDirectoryName(game);
         if (steam)
         {
             Check(args.Length >= 2 && File.Exists(game) &&
@@ -209,6 +236,9 @@ internal static class Launcher
     static int Main(string[] args)
     {
         bool steam = args.Length > 0 && args[0] == "--steam";
+#if MSIX && !TESTING
+        if (!steam) return StoreEntry(args);
+#endif
         if (!steam && (args.Length != 1 || (args[0] != "--status" && args[0] != "--enable" && args[0] != "--restore")))
             return 2;
         try

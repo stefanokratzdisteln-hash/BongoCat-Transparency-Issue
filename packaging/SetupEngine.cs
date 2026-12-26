@@ -10,14 +10,19 @@ using System.Threading;
 using Microsoft.Win32;
 
 // Setup never ships a game file or a user-specific Steam path.
-internal sealed class SetupEngine
+internal sealed partial class SetupEngine
 {
     public static bool Chinese;
     public static string T(string en, string zh) { return Chinese ? zh : en; }
     public readonly string Home;
-    readonly string oldHome, steam, startup;
+    readonly string steam;
+#if !MSIX
+    readonly string oldHome, startup;
+#endif
     readonly uint active;
+#if !MSIX
     public string Option { get { return "\"" + Path.Combine(Home, "BongoCatHover.exe") + "\" --steam %command%"; } }
+#endif
 
     public SetupEngine() : this(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -31,8 +36,12 @@ internal sealed class SetupEngine
         if (String.IsNullOrEmpty(docs) || String.IsNullOrEmpty(local) || String.IsNullOrEmpty(start))
             throw new IOException(T("Windows user folders are unavailable.", "无法访问 Windows 用户文件夹。"));
         Home = Path.Combine(docs, "BongoCatHover");
+#if MSIX
+        aliasRoot = Path.Combine(local, "Microsoft", "WindowsApps");
+#else
         oldHome = Path.Combine(local, "BongoCatHover");
         startup = Path.Combine(start, "BongoCat Hover.lnk");
+#endif
         steam = String.IsNullOrWhiteSpace(steamRoot) ? "" : Path.GetFullPath(steamRoot);
         active = user;
     }
@@ -53,11 +62,15 @@ internal sealed class SetupEngine
                 "Exit Bongo Cat and Steam first. For installation with Steam open, select manual setup.",
                 "请先退出 Bongo Cat 和 Steam。若要保持 Steam 运行，安装时请选择手动设置。"));
     }
-    string Library()
+    internal string Library()
     {
         var paths = new List<string>();
+#if MSIX
+        if (!Directory.Exists(steam)) throw new IOException(T("Install Steam and sign in once.", "请先安装 Steam 并登录一次。"));
+#else
         string saved = Path.Combine(Home, "steamapps.path");
         if (File.Exists(saved)) paths.Add(File.ReadAllText(saved).Trim());
+#endif
         paths.Add(Path.Combine(steam, "steamapps"));
         string list = Path.Combine(steam, "steamapps", "libraryfolders.vdf");
         if (File.Exists(list))
@@ -96,6 +109,7 @@ internal sealed class SetupEngine
         throw new IOException(T("Cannot identify one Steam account. Use manual setup for your account.",
                                 "无法确定唯一的 Steam 账户，请在当前账户中手动设置。"));
     }
+#if !MSIX
     static byte[] Payload()
     {
         using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("BongoCatHover.exe"))
@@ -265,4 +279,5 @@ internal sealed class SetupEngine
         return T("Installed. Launch Bongo Cat from Steam to enable hover transparency.",
                  "安装完成。下次从 Steam 启动 Bongo Cat 时会自动开启悬停半透明。");
     }
+#endif
 }

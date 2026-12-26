@@ -1,0 +1,27 @@
+name: MSIX deployment test
+
+on:
+  push:
+    branches: [msix-store]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-test:
+    if: >-
+      github.repository == 'stefanokratzdisteln-hash/BongoCat-Transparency-Issue' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
+      github.ref == 'refs/heads/msix-store'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install, run via the Windows alias, upgrade and remove the preview
+        shell: powershell
+        env:
+          MSIX_TEST_HOST: ${{ runner.environment }}
+        run: .\msix\Test-Deployment.ps1
