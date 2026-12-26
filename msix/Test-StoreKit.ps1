@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# Optional Windows App Certification Kit checks on the disposable deployment VM.
+# Windows App Certification Kit on the disposable deployment VM.
 # A deployment test pass is independent of the WACK result and Store certification.
 [CmdletBinding()]
 param(
@@ -85,36 +85,32 @@ try {
     $xml.XmlResolver = $null
     $xml.Load($report)
     $result = $xml.DocumentElement.GetAttribute('OVERALL_RESULT')
-    # Only the dedicated hosted VM has run the probe. No user data is present.
-    if ($result -ne 'PASS') {
-        $nodes = @($xml.SelectNodes("//*") | Where-Object {
-            @($_.Attributes | Where-Object { $_.Value -match '^(?:fail|failed|failure|error)$' }).Count -gt 0
-        })
-        foreach ($node in ($nodes | Where-Object { $_.LocalName -ne 'REPORT' } | Select-Object -First 10)) {
-            $line = ($node.OuterXml -replace '\s+',' ')
-            Write-Host $line.Substring(0,[Math]::Min(3600,$line.Length))
+    $tests = @($xml.SelectNodes('//TEST'))
+    $required = @($tests | Where-Object { $_.GetAttribute('OPTIONAL') -ne 'TRUE' })
+    $blocked = @()
+    foreach ($test in $tests) {
+        $state=$test.SelectSingleNode('RESULT').InnerText.Trim()
+        $optional=$test.GetAttribute('OPTIONAL') -eq 'TRUE'
+        $name=$test.GetAttribute('NAME')
+        Write-Host "WACK check $name | Result=$state | Optional=$optional"
+        if ($state -ne 'PASS') {
+            foreach ($message in $test.SelectNodes('.//MESSAGE/@TEXT')) {
+                Write-Warning ($message.Value -replace '\s+',' ')
+            }
+            if (!$optional) { $blocked += $name }
         }
-        $info = ($xml.DocumentElement.InnerText -replace '\s+',' ')
-        Write-Host $info.Substring(0,[Math]::Min(3000,$info.Length))
-        if ($nodes.Count -lt 2) {
-            $head = ($xml.DocumentElement.OuterXml -replace '\s+',' ')
-            Write-Host $head.Substring(0,[Math]::Min(3400,$head.Length))
-        }
-        Get-Content -LiteralPath "$folder\test.out.log","$folder\test.err.log" -ErrorAction SilentlyContinue |
-            Select-Object -Last 16 | ForEach-Object { Write-Host $_ }
     }
-    $issues = @($xml.SelectNodes("//TEST[RESULT='FAIL' or @RESULT='FAIL']"))
-    Write-Host "WACK OVERALL_RESULT=$result, failed checks=$($issues.Count)."
-    foreach ($issue in ($issues | Select-Object -First 10)) {
-        $name = ($issue.GetAttribute('NAME') -replace '[\r\n]+',' ').Trim()
-        Write-Warning "WACK $name (optional=$($issue.GetAttribute('OPTIONAL'))) $($issue.SelectSingleNode('.//MESSAGE/@TEXT').Value)"
+    Write-Host "WACK OVERALL_RESULT=$result, total=$($tests.Count), required=$($required.Count), required non-pass=$($blocked.Count)."
+    if ($exit -ne 0 -or $result -notin 'PASS','WARNING' -or !$required.Count -or $blocked.Count -or
+        $xml.DocumentElement.GetAttribute('PARTIAL_RUN') -ne 'FALSE' -or
+        $xml.DocumentElement.GetAttribute('APP_NAME') -cne 'HoverTransparencyHelper.Preview') {
+        throw "Required checks did not complete successfully. Check AppCert output."
     }
-    if ($exit -ne 0 -or $result -notin 'Pass','Passed' -or $issues.Count) {
-        throw "No clean WACK pass. Review Certification.xml and rerun on a supported Windows desktop."
+    if ($result -eq 'WARNING') {
+        Write-Host '::warning::AppCert reports WARNING. Review the optional test findings before any Store submission.'
     }
-    Write-Host 'PASS Windows App Certification Kit on the preview. Store certification is still required.'
+    Write-Host 'PASS required Windows App Certification Kit tests on the preview. This is not Store certification.'
 } catch {
-    $detail = 'WACK unconfirmed. ' + $_.Exception.Message
-    Write-Warning $detail
-    if ($folder) { Set-Content -LiteralPath (Join-Path $folder 'wack-warning.txt') -Value $detail -Encoding UTF8 -ErrorAction SilentlyContinue }
+    Write-Error ('AppCert could not confirm the required tests. ' + $_.Exception.Message)
+    throw
 }
