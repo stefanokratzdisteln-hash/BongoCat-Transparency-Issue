@@ -1,0 +1,102 @@
+#requires -Version 5.1
+# Optional Windows App Certification Kit checks on the disposable deployment VM.
+# A deployment test pass is independent of the WACK result and Store certification.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$PackageFullName,
+    [Parameter(Mandatory)][string]$ReportDir
+)
+$ErrorActionPreference = 'Stop'
+
+function Invoke-AppCert([string]$Stage, [string]$Arguments, [int]$Seconds) {
+    $options = @{
+        FilePath = $appcert
+        ArgumentList = $Arguments
+        WorkingDirectory = Split-Path -Parent $appcert
+        RedirectStandardOutput = Join-Path $folder "$Stage.out.log"
+        RedirectStandardError = Join-Path $folder "$Stage.err.log"
+        WindowStyle = 'Hidden'
+        PassThru = $true
+    }
+    $process = Start-Process @options
+    try {
+        $null = $process.Handle
+        if (!$process.WaitForExit($Seconds * 1000)) {
+            if (!$process.HasExited) {
+                # Restrict termination to the exact process tree this job started.
+                $stop = Start-Process -FilePath "$env:SystemRoot\System32\taskkill.exe" -WindowStyle Hidden -PassThru -ArgumentList "/PID $($process.Id) /T /F"
+                try { $null = $stop.WaitForExit(5000) } finally { $stop.Dispose() }
+                if (!$process.HasExited) { $process.Kill() }
+            }
+            throw "appcert $Stage timed out after $Seconds seconds."
+        }
+        Write-Host "WACK $Stage exit code $($process.ExitCode)."
+        return $process.ExitCode
+    } finally { $process.Dispose() }
+}
+
+$folder = $null
+try {
+    if ($env:GITHUB_ACTIONS -cne 'true' -or $env:MSIX_TEST_HOST -cne 'github-hosted' -or
+        $env:GITHUB_REPOSITORY -cne 'stefanokratzdisteln-hash/BongoCat-Transparency-Issue' -or
+        $env:GITHUB_REF -cne 'refs/heads/msix-store' -or !$env:RUNNER_TEMP -or
+        $env:RUNNER_OS -cne 'Windows' -or (Get-CimInstance Win32_OperatingSystem).Caption -notmatch 'Windows Server 2025') {
+        throw 'Restricted to the disposable Windows Server 2025 deployment runner.'
+    }
+    $temp = (Get-Item -LiteralPath $env:RUNNER_TEMP).FullName.TrimEnd('\') + '\'
+    $path = [IO.Path]::GetFullPath($ReportDir)
+    if (!$path.StartsWith($temp,[StringComparison]::OrdinalIgnoreCase) -or $path -eq $temp) {
+        throw 'The report directory must be under RUNNER_TEMP.'
+    }
+    $folder = [IO.Directory]::CreateDirectory($path).FullName
+    $report = Join-Path $folder 'Certification.xml'
+    if (Test-Path -LiteralPath $report) { throw 'A fresh certification report directory is required.' }
+    $apps = @(Get-AppxPackage -Name 'HoverTransparencyHelper.Preview')
+    if ($apps.Count -ne 1 -or $apps[0].PackageFullName -cne $PackageFullName -or
+        $apps[0].Publisher -cne 'CN=HoverTransparencyHelperPreview') {
+        throw 'The requested preview package is not installed.'
+    }
+
+    $roots = @(
+        [Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows Kits\Installed Roots','KitsRoot10',$null)
+        [Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows Kits\Installed Roots','KitsRoot10',$null)
+        "$env:ProgramFiles\Windows Kits\10"
+        "${env:ProgramFiles(x86)}\Windows Kits\10"
+    )
+    $appcert = $null
+    foreach ($root in $roots) {
+        if (!$root) { continue }
+        $candidate = Join-Path $root 'App Certification Kit\appcert.exe'
+        if ([IO.File]::Exists($candidate)) { $appcert = $candidate; break }
+    }
+    if (!$appcert) {
+        throw 'appcert.exe is absent. No SDK was installed. Run the Windows App Certification Kit from the Windows SDK on a supported Windows desktop before submission.'
+    }
+    $sig = Get-AuthenticodeSignature -LiteralPath $appcert
+    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -notlike 'Microsoft*') {
+        throw 'Cannot verify the preinstalled Microsoft appcert.exe.'
+    }
+    Write-Host "WACK using $appcert for $PackageFullName."
+    if ((Invoke-AppCert 'reset' 'reset' 30) -ne 0) { throw 'appcert reset failed.' }
+    $command = 'test -packagefullname "{0}" -reportoutputpath "{1}"' -f $PackageFullName,$report
+    $exit = Invoke-AppCert 'test' $command 300
+    if (![IO.File]::Exists($report)) { throw "No XML report was generated (exit $exit)." }
+    $xml = [xml]::new()
+    $xml.XmlResolver = $null
+    $xml.Load($report)
+    $result = $xml.DocumentElement.GetAttribute('OVERALL_RESULT')
+    $issues = @($xml.SelectNodes("//*[@RESULT='FAIL' or @RESULT='Fail' or @RESULT='Failed' or @RESULT='FAILED']"))
+    Write-Host "WACK OVERALL_RESULT=$result, failed checks=$($issues.Count)."
+    foreach ($issue in ($issues | Select-Object -First 10)) {
+        $name = ($issue.GetAttribute('NAME') -replace '[\r\n]+',' ').Trim()
+        Write-Warning "WACK failed check $($issue.LocalName) $name"
+    }
+    if ($exit -ne 0 -or $result -notin 'Pass','Passed' -or $issues.Count) {
+        throw "No clean WACK pass. Review Certification.xml and rerun on a supported Windows desktop."
+    }
+    Write-Host 'PASS Windows App Certification Kit on the preview. Store certification is still required.'
+} catch {
+    $detail = 'WACK unconfirmed. ' + $_.Exception.Message
+    Write-Warning $detail
+    if ($folder) { Set-Content -LiteralPath (Join-Path $folder 'wack-warning.txt') -Value $detail -Encoding UTF8 -ErrorAction SilentlyContinue }
+}

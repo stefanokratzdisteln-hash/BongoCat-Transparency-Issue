@@ -144,6 +144,8 @@ try {
         Write-Host "PASS deployed $version as $family."
         Assert-ExecutionAlias $family
     }
+    & "$PSScriptRoot\Test-SteamLaunch.ps1" -Workspace $work -AliasPath $aliasPath
+    & "$PSScriptRoot\Test-StoreKit.ps1" -PackageFullName $apps[0].PackageFullName -ReportDir (Join-Path $work 'WACK')
     Remove-Preview
     Write-Host 'PASS removed the package and its execution alias.'
 } finally {
