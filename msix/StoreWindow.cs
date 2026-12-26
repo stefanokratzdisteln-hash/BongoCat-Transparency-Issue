@@ -14,7 +14,11 @@ internal sealed class StoreWindow : Form
     static readonly Color Mint = Color.FromArgb(123, 242, 215);
     static readonly Color Canvas = Color.FromArgb(241, 245, 249);
     static readonly Color Line = Color.FromArgb(213, 224, 233);
-    readonly float scale;
+    float scale;
+    static float MonitorScale(float dpi, Rectangle area)
+    {
+        return Math.Min(dpi/96f, Math.Min((area.Width-28)/944f,(area.Height-76)/600f));
+    }
     readonly Icon mark;
     bool chinese, steamPage, busy, scanned, compatible, enabled, configured, accountKnown;
     string build = "";
@@ -47,9 +51,7 @@ internal sealed class StoreWindow : Form
     internal StoreWindow(bool zh)
     {
         chinese = zh;
-        using (var g=CreateGraphics()) scale=g.DpiX/96f;
-        var area = Screen.PrimaryScreen.WorkingArea;
-        scale=Math.Min(scale, Math.Min((area.Width-28)/944f,(area.Height-76)/600f));
+        using (var g=CreateGraphics()) scale=MonitorScale(g.DpiX, Screen.FromControl(this).WorkingArea);
         AutoScaleMode=AutoScaleMode.None;
         ClientSize=new Size(D(944),D(600));
         FormBorderStyle=FormBorderStyle.FixedSingle;
@@ -68,6 +70,24 @@ internal sealed class StoreWindow : Form
         };
         Shown += delegate { Scan(); };
         Redraw();
+    }
+    protected override void WndProc(ref Message m)
+    {
+        // The UI is drawn in design pixels. Rebuild the controls at the destination DPI.
+        if (m.Msg==0x02E0 && m.LParam!=IntPtr.Zero && mark!=null && !Disposing && !IsDisposed)
+        {
+            var r = new int[4];
+            System.Runtime.InteropServices.Marshal.Copy(m.LParam,r,0,4);
+            var area=Screen.FromRectangle(Rectangle.FromLTRB(r[0],r[1],r[2],r[3])).WorkingArea;
+            scale=MonitorScale(m.WParam.ToInt64() & 0xffff,area);
+            var size=SizeFromClientSize(new Size(D(944),D(600)));
+            SetBounds(Math.Max(area.Left,Math.Min(r[0],area.Right-size.Width)),
+                      Math.Max(area.Top,Math.Min(r[1],area.Bottom-size.Height)),size.Width,size.Height);
+            Redraw();
+            m.Result=IntPtr.Zero;
+            return;
+        }
+        base.WndProc(ref m);
     }
     protected override void Dispose(bool disposing)
     {
@@ -192,7 +212,9 @@ internal sealed class StoreWindow : Form
     {
         try {
             string dir=Path.Combine(new SetupEngine().Home,"Backups");
-            if (Directory.Exists(dir)) Process.Start(new ProcessStartInfo("explorer.exe","\""+dir+"\""){UseShellExecute=true});
+            if (Directory.Exists(dir)) Process.Start(new ProcessStartInfo(
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),
+                "\""+dir+"\""){UseShellExecute=true});
             else Notice(T("The first change creates a backup in Documents\\BongoCatHover\\Backups.","首次修改时会在“文档”下的 BongoCatHover\\Backups 创建备份。"));
         } catch (Exception ex) { Notice(ex.Message,true); }
     }
