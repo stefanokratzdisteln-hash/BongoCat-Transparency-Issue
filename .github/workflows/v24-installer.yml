@@ -1,8 +1,8 @@
-name: Publish the unsigned v2.3 installer
+name: Publish the unsigned v2.4 installer
 
 on:
   push:
-    tags: [v2.3]
+    tags: [v2.4]
 
 permissions:
   contents: read
@@ -12,7 +12,7 @@ jobs:
     if: >-
       github.repository == 'stefanokratzdisteln-hash/BongoCat-Transparency-Issue' &&
       github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
-      github.ref == 'refs/tags/v2.3' && github.event.created && !github.event.deleted
+      github.ref == 'refs/tags/v2.4' && github.event.created && !github.event.deleted
     runs-on: windows-2022
     timeout-minutes: 12
     steps:
@@ -31,9 +31,9 @@ jobs:
           retention-days: 3
           if-no-files-found: error
           path: |
-            dist/test/BongoCat-Hover-v2.3-Setup-x64.exe
+            dist/test/BongoCat-Hover-v2.4-Setup-x64.exe
             dist/test/SHA256SUMS.txt
-            packaging/unsigned-v2.3.md
+            packaging/unsigned-v2.4.md
 
   publish:
     needs: build
@@ -43,18 +43,18 @@ jobs:
       contents: write
       actions: read
     steps:
-      - name: Publish only a new v2.3 release at the reviewed main commit
+      - name: Publish only a new v2.4 release at the reviewed main commit
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          test "$(gh api "repos/$GH_REPO/commits/v2.3" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO/commits/v2.4" --jq .sha)" = "$GITHUB_SHA"
           gh run download "$GITHUB_RUN_ID" --name unsigned-x64
           cd dist/test
-          setup=BongoCat-Hover-v2.3-Setup-x64.exe
+          setup=BongoCat-Hover-v2.4-Setup-x64.exe
           test "$(sha256sum "$setup")" = "$(tr -d '\r' < SHA256SUMS.txt)"
-          gh release create v2.3 "$setup" SHA256SUMS.txt --verify-tag --latest \
-            --title "Bongo Cat Hover v2.3 · Frosted glass interface / 磨砂界面" \
-            --notes-file ../../packaging/unsigned-v2.3.md
+          gh release create v2.4 "$setup" SHA256SUMS.txt --verify-tag --latest \
+            --title "Bongo Cat Hover v2.4 · Tray menu and exit / 托盘菜单与退出" \
+            --notes-file ../../packaging/unsigned-v2.4.md

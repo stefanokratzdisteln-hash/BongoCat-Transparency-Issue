@@ -18,14 +18,18 @@ Want the cat to appear when you sign in? Set Steam to start with Windows, disabl
 
 The helper needs write access to two local settings in BongoCat_Data\level0. Steam setup changes only Bongo Cat’s launch option for the selected account. The sign-in check reads local compatibility settings and never requests administrator access. For error 740, open BongoCat.exe → Properties → Compatibility and clear “Run this program as an administrator”.
 
-The helper exits after launch and collects no telemetry. Focus the game and press F4 if you cannot click the cat. Before uninstalling, turn off Automatic launch, close Steam and the game, turn off Automatic checks for each linked account, then choose Restore original.
+To keep the cat on your desktop while hiding its taskbar button, open Settings → System in Bongo Cat and turn off the taskbar icon option. Checking Translucent On Hover again in the game may bring the button back.
+
+Launch from Overview, Steam with Automatic checks, or Windows sign-in with Automatic launch. Right-click the Bongo Cat icon in the Windows system tray and select Exit Bongo Cat to request a normal close. BongoCatTray.exe exits with the game and adds no startup entry. Running BongoCat.exe directly may skip the tray icon. For a single launch from Overview, the helper waits up to 60 seconds for the game. If a longer update delays startup, let it finish and relaunch through Steam with Automatic checks on.
+
+The helper collects no telemetry. Focus the game and press F4 if you cannot click the cat. Before uninstalling, turn off Automatic launch, close Steam and the game, turn off Automatic checks for each linked account, then choose Restore original.
 
 Independent utility. Not affiliated with or endorsed by Valve or the game developer. Compatibility with future game versions is not guaranteed.
 
 ### Features
 
-- Preview hover transparency on the paw without changing game files.
-- Hover over a heading or use Tab to focus its action and read a tip.
+- Preview the fade on the paw. Hover over a heading or use Tab to read a tip.
+- Request a normal game exit from the Windows system tray, even with the taskbar button hidden.
 - Check once and play through Steam, or turn on Automatic checks for every Steam launch.
 - Optionally launch Bongo Cat when you sign in to Windows.
 - Restore the original only when a matching backup can be verified.
@@ -39,7 +43,7 @@ Independent utility. Not affiliated with or endorsed by Valve or the game develo
 
 ### Release notes
 
-2.3.0.0 introduces a dark sidebar and a paw you can hover over to preview the fade. Hover over a heading or use Tab for tips. Separate switches control Automatic checks in Steam setup and Automatic launch at Windows sign-in.
+2.4.0.0 adds a Windows system tray icon for launches from Overview, Steam with Automatic checks, and Windows sign-in with Automatic launch. Right-click the icon and choose Exit Bongo Cat to request a normal close. The icon disappears when the game exits. No new startup entry is added.
 
 ## 简体中文（中国）
 
@@ -59,14 +63,18 @@ Independent utility. Not affiliated with or endorsed by Valve or the game develo
 
 工具需要写入本机 BongoCat_Data\level0 中的两项设置。“Steam 设置”仅修改所选账户中 Bongo Cat 的启动选项。登录启动功能只读检查游戏的兼容性设置，不申请管理员权限。遇到错误 740，请在 BongoCat.exe → 属性 → 兼容性中取消勾选“以管理员身份运行此程序”。
 
-工具在启动游戏后退出，不收集遥测数据。若无法点击猫咪，请选中游戏窗口并按 F4。卸载前，请关闭“自动启动”，退出 Steam 和游戏，为每个关联的 Steam 账户关闭“自动检查”，再选择“还原原版”。
+想让猫咪留在桌面上，同时隐藏任务栏按钮？请打开游戏内的“设置 → 系统”，取消勾选“任务栏图标”。在游戏内重新勾选“鼠标悬停时半透明”后，任务栏按钮可能再次出现。
+
+从“概览”启动游戏、通过已启用“自动检查”的 Steam 启动游戏，或登录 Windows 时自动启动游戏，均可使用托盘功能。右键单击 Windows 系统托盘中的 Bongo Cat 图标，选择“退出 Bongo Cat”，即可请求正常关闭游戏。BongoCatTray.exe 随游戏退出，不添加新的启动项。直接运行 BongoCat.exe 时可能没有托盘图标。从“概览”单次启动时，工具最多等待游戏启动 60 秒。若更新耗时更久，请等更新完成，再通过已启用“自动检查”的 Steam 重新启动游戏。
+
+工具不收集遥测数据。若无法点击猫咪，请选中游戏窗口并按 F4。卸载前，请关闭“自动启动”，退出 Steam 和游戏，为每个关联的 Steam 账户关闭“自动检查”，再选择“还原原版”。
 
 本工具由第三方独立开发，与 Valve 和游戏开发者无关联，也未获得其背书。后续游戏版本可能需要重新适配。
 
 ### 主要功能
 
-- 将鼠标移到猫爪上预览半透明效果，无需修改游戏文件。
-- 鼠标悬停在标题上，或按 Tab 聚焦对应按钮，即可查看说明。
+- 将鼠标移到猫爪上预览半透明效果。指向标题或按 Tab 可查看说明。
+- 即使隐藏了任务栏按钮，也能通过 Windows 系统托盘请求正常关闭游戏。
 - 按需检查并通过 Steam 启动，或选择每次从 Steam 启动前检查。
 - 可选择登录 Windows 后自动启动 Bongo Cat。
 - 仅在备份与待还原内容匹配时恢复原版。
@@ -80,4 +88,4 @@ Independent utility. Not affiliated with or endorsed by Valve or the game develo
 
 ### 版本说明
 
-2.3.0.0 采用深色侧栏。将鼠标移到猫爪上可预览半透明效果，悬停在标题上或按 Tab 可查看说明。“Steam 设置”中的“自动检查”和“登录启动”中的“自动启动”可分别开关。
+2.4.0.0 新增 Windows 系统托盘图标。通过“概览”、已启用“自动检查”的 Steam 或已启用“自动启动”的 Windows 登录方式启动游戏后，右键单击托盘图标，选择“退出 Bongo Cat”即可请求正常关闭游戏。游戏退出后图标自动消失，无需新增启动项。

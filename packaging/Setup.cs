@@ -2,7 +2,6 @@
 #error This entry point is for the standalone installer only.
 #endif
 using System;
-using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
@@ -15,12 +14,12 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Bongo Cat Hover Setup")]
 [assembly: AssemblyProduct("Bongo Cat Hover")]
 [assembly: AssemblyDescription("Install or restore the unofficial Steam hover setting for Windows")]
-[assembly: AssemblyVersion("2.3.0.0")]
-[assembly: AssemblyFileVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyFileVersion("2.4.0.0")]
 
 internal static class DesktopSetup
 {
-    internal const string Title = "Bongo Cat Hover · v2.3";
+    internal const string Title = "Bongo Cat Hover · v2.4";
     [STAThread]
     static void Main()
     {
@@ -93,6 +92,11 @@ internal static partial class Launcher
 
 internal sealed partial class StoreWindow
 {
+    string TrayHelp()
+    {
+        return T("The tray icon runs only while the game is open. Right-click it and choose Exit Bongo Cat to quit. To hide the taskbar button, clear Settings → System → Taskbar Icon in the game.",
+            "托盘图标仅在游戏运行时显示。右键点击图标，选择“退出 Bongo Cat”即可退出游戏。要隐藏任务栏按钮，请在游戏的“设置 → 系统”中取消勾选“任务栏图标”。");
+    }
     void SignInHelp()
     {
         Notice(T("Install or repair the launcher in Steam setup first. Enable Steam at sign-in, then check Bongo Cat (Steam).lnk in shell:startup. Keep one sign-in option only.\r\n\r\nSee Documents\\BongoCatHover\\status.txt for the latest launch. For error 740, check BongoCat.exe → Properties → Compatibility. If your organization requires elevation, leave sign-in launch off.",
@@ -100,8 +104,9 @@ internal sealed partial class StoreWindow
     }
     void HelpText()
     {
-        Notice(T("If you cannot click the cat, focus the game and press F4.\r\n\r\nFor one launch, choose Check and play. For automatic checks, exit Steam and Bongo Cat and choose Steam setup → Install or repair. To keep Steam open, use Copy launch option instead.\r\n\r\nUse one edition at a time. Disable the previous checker before switching. Keep Documents\\BongoCatHover in place while using this launcher. Before removal, turn off automatic checks for every linked account and restore the original from Overview. Keep your backups.",
-            "无法点击猫咪时，请选中游戏窗口并按 F4。\r\n\r\n单次启动请选择“检查并启动”。如需自动检查，请先退出 Steam 和 Bongo Cat，再选“Steam 设置 → 安装或修复”。保持 Steam 开启时可用“复制启动选项”手动设置。\r\n\r\n只使用一个版本，切换前请停用旧版检查。使用期间保留“文档”下的 BongoCatHover 目录。移除工具前，请为每个已关联的账户关闭自动检查，再从“概览”还原原版。请保留备份。"));
+        Notice(TrayHelp() + "\r\n\r\n" +
+            T("If you cannot click the cat, focus the game and press F4.\r\n\r\nFor one launch, use Overview. For automatic checks, exit Steam and Bongo Cat and choose Steam setup → Install or repair. To keep Steam open, use Copy launch option instead.\r\n\r\nDisable the previous checker before switching editions. Keep Documents\\BongoCatHover in place. Before removal, turn off checks for every linked account and restore the original from Overview. Keep your backups.",
+              "无法点击猫咪时，请选中游戏窗口并按 F4。\r\n\r\n单次启动请使用“概览”。如需自动检查，请先退出 Steam 和 Bongo Cat，再选“Steam 设置 → 安装或修复”。保持 Steam 开启时可用“复制启动选项”手动设置。\r\n\r\n切换版本前请停用旧版检查。使用期间保留“文档”下的 BongoCatHover 目录。移除工具前，请为每个已关联的账户关闭自动检查，再从“概览”还原原版。请保留备份。"));
     }
     void CopyOption() { Confirm("manual"); }
     void ShowOption(SetupEngine engine, string message)
@@ -138,7 +143,7 @@ internal sealed partial class StoreWindow
         {
             case "play":
                 message = T("Close Bongo Cat first. Back up the original if needed, enable hover transparency and launch the game through Steam? This leaves your Steam launch options unchanged.",
-                    "请先关闭 Bongo Cat。是否按需备份原版、开启悬停半透明并通过 Steam 启动游戏？这不会更改 Steam 启动选项。"); break;
+                    "请先关闭 Bongo Cat。是否按需备份原版、开启悬停半透明并通过 Steam 启动游戏？这不会更改 Steam 启动选项。") + "\r\n\r\n" + TrayHelp(); break;
             case "enable":
                 message = T("Close Steam and Bongo Cat first. Install or repair the launcher in Documents\\BongoCatHover and enable checks for this Steam account? Each launch can back up and update two hover settings. This also retires the v1 tray watcher.",
                     "请先退出 Steam 和 Bongo Cat。是否在“文档”下的 BongoCatHover 中安装或修复启动器，为此账户启用启动检查？每次启动可以备份并更新两项悬停设置。旧版 v1 托盘程序也会停用。"); break;
@@ -164,7 +169,7 @@ internal sealed partial class StoreWindow
                 : engine.Apply(action == "enable" ? "install" : action));
             if (action == "play")
             {
-                Process.Start(new ProcessStartInfo("steam://rungameid/3419430") { UseShellExecute = true });
+                await Launcher.PlayWithTrayAsync();
                 busy = false;
                 Close();
                 return;

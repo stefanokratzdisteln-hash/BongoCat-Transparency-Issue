@@ -15,11 +15,11 @@ Make **Translucent on Hover** the default in Bongo Cat for Windows on Steam (App
 
 **[Install Hover Transparency Helper from the Microsoft Store](https://apps.microsoft.com/detail/9N4TP2MHV8LW) (recommended)**
 
-**v2.3 is now available on the Microsoft Store** for Windows x64 (package version `2.3.0.0`). The Store signs the package and delivers updates. If you already use the Store edition, update it there.
+**Microsoft Store v2.3 (`2.3.0.0`)** has been released for Windows x64. The Store signs the package and delivers updates. For the new tray icon, check that the installed version is **2.4.0.0 or later**. Store updates become available after Microsoft certification and publication.
 
-[GitHub v2.3 installer for Windows x64](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/BongoCat-Hover-v2.3-Setup-x64.exe) · [SHA-256 checksums](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/SHA256SUMS.txt) · [Release notes](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.3)
+[GitHub v2.4 installer for Windows x64](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.4/BongoCat-Hover-v2.4-Setup-x64.exe) · [SHA-256 checksums](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.4/SHA256SUMS.txt) · [Release notes](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.4)
 
-The standalone GitHub installer is **unsigned**. Windows may display “Unknown publisher”. The original v1, v2 and v2.2 downloads remain available below.
+The standalone GitHub installer is **unsigned**. Windows may display “Unknown publisher”. The original v1, v2, v2.2 and v2.3 downloads remain available below.
 
 [Code signing policy](./CODE_SIGNING.md) · [MIT license](./LICENSE) · [Windows build results](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/actions/workflows/windows.yml) · [All releases](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases)
 
@@ -27,7 +27,16 @@ This unofficial utility backs up `BongoCat_Data\level0` before changing two valu
 
 > **If you cannot click the cat**, focus Bongo Cat using the taskbar or **Alt+Tab**, then press **F4**. This turns off hover transparency for the current session and also exits Gaming Mode.
 
-## The v2.3 interface
+## Close Bongo Cat from the system tray
+
+**Requires version 2.4.0.0 or later.** Launch Bongo Cat from **Overview**, through Steam with **Automatic checks** enabled, or at Windows sign-in with **Automatic launch** enabled.
+
+1. To keep the cat on your desktop and hide its taskbar button, open **Settings → System** in the game and clear **Taskbar Icon**. Checking **Translucent On Hover** again in the game may bring the button back.
+2. To quit, right-click **Bongo Cat** in the Windows system tray near the clock and choose **Exit Bongo Cat**. Check the hidden icons if necessary. The command asks the game to close normally. If the game stays open, use its own exit control.
+
+The launch check ends after starting the game. A separate `BongoCatTray.exe` runs only while the game is open and adds no startup entry. Running `BongoCat.exe` directly may skip the tray. For a single launch from Overview, the helper waits up to 60 seconds for the game to start. If an update takes longer, let it finish and relaunch through Steam with **Automatic checks** enabled.
+
+## The interface introduced in v2.3
 
 The dark, frosted interface brings larger **Steam setup** and **Restore original** buttons to **Overview**. Hover over the paw to preview the fade without changing the game. Hover over a heading or press **Tab** to focus its action and read a tip.
 
@@ -64,7 +73,8 @@ In Bongo Cat, open **Settings → Interaction** to check that **Translucent On H
 
 | Version | When it runs | What happens at Windows sign-in |
 | --- | --- | --- |
-| **[Microsoft Store v2.3](https://apps.microsoft.com/detail/9N4TP2MHV8LW) (recommended)** | Check once or before each Steam launch. | Optional Windows startup task. |
+| **[Microsoft Store](https://apps.microsoft.com/detail/9N4TP2MHV8LW) (recommended)** | Check once or before each Steam launch. | Optional Windows startup task. |
+| [GitHub v2.4](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.4) | Check once or before each Steam launch. The tray icon stays until the game exits. | Optional shortcut for your Windows account. |
 | [GitHub v2.3](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.3) | Check once or install the launcher for checks before each Steam launch. | Optional shortcut for your Windows account. |
 | [GitHub v2.2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2) | Checks and repairs on launch, then exits. | Optional shortcut for your Windows account. |
 | [v2 · Original installer](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/BongoCat-Hover-v2-Setup-x64.exe) | Once per Steam launch, then exits. | No automatic game launch. |
@@ -79,14 +89,14 @@ In Bongo Cat, open **Settings → Interaction** to check that **Translucent On H
 3. To set up checks with Steam open, choose **Copy launch option** and paste the full line into **Bongo Cat → Properties → General → Launch Options**. Preserve existing options and resolve conflicts first. The Store uses the registered alias `%LOCALAPPDATA%\Microsoft\WindowsApps\HoverTransparencyHelper.exe`. It keeps the launcher inside the package.
 4. Before uninstalling, turn off **Windows sign-in → Automatic launch**. Exit Steam and Bongo Cat, turn off **Steam setup → Automatic checks** for every linked account, then choose **Overview → Restore original**. Uninstall in Windows Settings. If you already uninstalled, remove the stale helper command from Steam before starting the game.
 
-[Store v2.3 guide](./msix/README.md) · [Store privacy policy](./msix/PRIVACY.md) · [Previous Store v2.2 guide](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/2dcfde93b58523173d6d6a2a9db3fddfd9f9287d/msix/README.md)
+[Store guide](./msix/README.md) · [Store privacy policy](./msix/PRIVACY.md) · [Previous Store v2.2 guide](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/2dcfde93b58523173d6d6a2a9db3fddfd9f9287d/msix/README.md)
 
-## Install GitHub v2.3
+## Install GitHub v2.4
 
-Use Windows x64 with .NET Framework 4.8. Run Bongo Cat once in a local Steam library and exit the game. Download the [installer](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/BongoCat-Hover-v2.3-Setup-x64.exe) and [SHA256SUMS.txt](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/SHA256SUMS.txt) from the same release. Run this PowerShell command in the download folder and compare the result with the checksum before running setup. A match checks file contents but cannot verify the publisher.
+Use Windows x64 with .NET Framework 4.8. Run Bongo Cat once in a local Steam library and exit the game. Download the [installer](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.4/BongoCat-Hover-v2.4-Setup-x64.exe) and [SHA256SUMS.txt](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.4/SHA256SUMS.txt) from the same release. Run this PowerShell command in the download folder and compare the result with the checksum before running setup. A match checks file contents but cannot verify the publisher.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\BongoCat-Hover-v2.3-Setup-x64.exe
+Get-FileHash -Algorithm SHA256 .\BongoCat-Hover-v2.4-Setup-x64.exe
 ```
 
 For a **single launch**, open the installer and use the main button in **Overview**. This leaves Steam launch options unchanged. To keep checking after game updates, choose one setup method below.
@@ -103,12 +113,13 @@ For a **single launch**, open the installer and use the main button in **Overvie
 2. In Steam, right-click **Bongo Cat → Properties → General → Launch Options**. Paste the complete line, including quotes and `--steam %command%`. Save existing options and resolve conflicts first.
 3. Close Properties and launch the game through Steam. [Steam launch options help](https://help.steampowered.com/en/faqs/view/7D01-D2DD-D75E-2955) · [Windows example using %command%](https://github.com/mtkennerly/ludusavi/blob/master/docs/help/game-launch-wrapping.md#steam)
 
-Keep `Documents\BongoCatHover` in place. It contains `BongoCatHover.exe`, `steamapps.path` and `Backups`. Keep the matching installer for later changes. If you move the library, run **Install or repair** again.
+Keep `Documents\BongoCatHover` in place. It contains `BongoCatHover.exe`, `steamapps.path` and `Backups`. GitHub v2.4 extracts its tray app to `Documents\BongoCatHover\Tray\<sha256>\BongoCatTray.exe`, where `<sha256>` is the file’s SHA-256 digest. Keep the matching installer for later changes. If you move the library, run **Install or repair** again.
 
 ### Upgrades and earlier installers
 
-Either v2.3 setup method copies verified v1 backups, keeps the originals and retires the old tray watcher and startup shortcut. Upgrading from v2 or v2.2 keeps existing backups. For the previous interface, use the [v2 and v2.2 installation and restore guide](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/2dcfde93b58523173d6d6a2a9db3fddfd9f9287d/README.md).
+Either v2.4 setup method copies verified v1 backups, keeps the originals and retires the old tray watcher and startup shortcut. Upgrading from v2, v2.2 or v2.3 keeps existing backups. Run **Install or repair** with v2.4 to update an existing GitHub launcher for tray support. For the previous interface, use the [v2 and v2.2 installation and restore guide](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/2dcfde93b58523173d6d6a2a9db3fddfd9f9287d/README.md).
 
+- **v2.3** · [Windows x64 installer](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/BongoCat-Hover-v2.3-Setup-x64.exe) · [SHA-256](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/SHA256SUMS.txt) · [Release notes](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.3)
 - **v2.2** · [Windows x64 installer](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.2/BongoCat-Hover-v2.2-Setup-x64.exe) · [SHA-256](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.2/SHA256SUMS.txt) · [Release notes](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2)
 - **v2** · [Windows x64 installer](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/BongoCat-Hover-v2-Setup-x64.exe) · [SHA-256](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/SHA256SUMS.txt) · [Release notes](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2) · [Source](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v2)
 
@@ -118,17 +129,17 @@ Sign-in launch is **off by default**. In **Windows Settings → Apps → Startup
 
 | Edition | Turn on | Turn off without changing Steam |
 | --- | --- | --- |
-| Microsoft Store v2.3 | Turn on **Windows sign-in → Automatic launch**. | Turn off the same switch. |
-| GitHub v2.3 | Install the launcher using either setup method, then turn on **Windows sign-in → Automatic launch**. | Turn off the same switch. |
+| Microsoft Store v2.3 / v2.4 | Turn on **Windows sign-in → Automatic launch**. | Turn off the same switch. |
+| GitHub v2.3 / v2.4 | Install the launcher using either setup method, then turn on **Windows sign-in → Automatic launch**. | Turn off the same switch. |
 | Microsoft Store v2.2 | **Windows sign-in → Enable at sign-in** | **Windows sign-in → Disable at sign-in** |
 | GitHub v2.2 | After installation, open **Windows sign-in… → Enable** in the installer. | **Windows sign-in… → Remove shortcut** |
 
 - **Microsoft Store** uses a packaged Windows startup task. It works independently of Steam checks. If Windows has disabled the task, manage **Hover Transparency Helper** in Startup apps and refresh the helper.
 - **GitHub** creates `Bongo Cat (Steam).lnk` in the current user’s Startup folder. Any unrelated shortcut of the same name stays untouched. If the app reports a conflict, press **Win+R**, enter `shell:startup` and check the target before moving anything. The GitHub shortcut points to `Documents\BongoCatHover\BongoCatHover.exe` with `--login`.
 
-At sign-in the helper waits until Steam has been running for at least **15 seconds** and any game update has finished. It waits up to **120 seconds** in total. It checks the setting, repairs it if needed on a compatible build, starts the game once and exits. If the wait expires, let Steam finish updating and start the game manually.
+At sign-in the helper waits until Steam has been running for at least **15 seconds** and any game update has finished. It waits up to **120 seconds** in total. It checks the setting, repairs it if needed on a compatible build, starts the game once and exits. With v2.4, the separate tray icon remains until the game closes. If the wait expires, let Steam finish updating and start the game manually.
 
-## Disable or restore GitHub v2.3
+## Disable or restore GitHub v2.4
 
 Exit Bongo Cat and Steam. Run the matching installer. Both actions below remove the GitHub launcher’s own sign-in shortcut. They preserve unrelated shortcuts and backups.
 
@@ -163,7 +174,7 @@ The sign-in check runs with normal user permissions. It does not request elevati
 
 ## Source and tests
 
-See the [installer build files](./packaging), [original v2 installer sources](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/19d65dff42f06912b35aa01b39146e125ea5dd78) and [maintainer signing process](./packaging/signpath/README.md). Local builds are unsigned. The MIT license applies to this utility. Steam and Bongo Cat are distributed separately.
+See the [installer build files](./packaging), [original v2 installer sources](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/19d65dff42f06912b35aa01b39146e125ea5dd78) and [maintainer signing process](./packaging/signpath/README.md). Building v2.4 also requires x64 MinGW-w64 with `gcc`, `windres` and `objdump` for [the tray app](./tray). If needed, set `BONGOCAT_MINGW_BIN` to the toolchain’s `bin` folder. Local builds are unsigned. The MIT license applies to this utility. Steam and Bongo Cat are distributed separately.
 
 The Windows PowerShell 5.1 source tools include `安装启动检查.cmd` for automatic setup, `生成启动选项.cmd` for manual setup and `只读检查.cmd` for status. Use the installer for the sign-in shortcut. For integration tests, supply an original scene and matching globals. Do not publish game files, backups, registry snapshots or Steam account data.
 

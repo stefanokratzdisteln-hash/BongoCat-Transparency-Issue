@@ -12,9 +12,10 @@ $csc=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $tmp=Join-Path ([IO.Path]::GetTempPath()) ('hover-'+[guid]::NewGuid().ToString('N'))
 $null=[IO.Directory]::CreateDirectory($tmp)
 $out=[IO.Directory]::CreateDirectory($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir)).FullName
-$asset='BongoCat-Hover-v2.3-Setup-x64.exe'
+$asset='BongoCat-Hover-v2.4-Setup-x64.exe'
 $icon=Join-Path $tmp 'Hover.ico'
 $launcher=Join-Path $tmp 'BongoCatHover.exe'
+$tray=Join-Path $tmp 'BongoCatTray.exe'
 $setup=Join-Path $tmp $asset
 
 function New-SetupIcon {
@@ -54,11 +55,18 @@ function New-SetupIcon {
 }
 
 try {
-    $opts=@('/nologo','/target:winexe','/optimize+','/platform:x64','/codepage:65001','/warnaserror+',"/resource:$repo\LICENSE,LICENSE")
+    $opts=@('/nologo','/target:winexe','/optimize+','/platform:x64','/codepage:65001','/warnaserror+',
+        "/resource:$repo\LICENSE,LICENSE","/resource:$tray,BongoCatTray.exe")
     if ($PSCmdlet.ParameterSetName -eq 'Installer') {
         [IO.File]::Copy((Get-Item -LiteralPath $SignedLauncher).FullName,$launcher)
-        & "$PSScriptRoot\Verify.ps1" -Launcher $launcher
+        # The installer must contain the tray covered by the signed launcher,
+        # even when the second build runs on another machine.
+        $embeddedTray=$null
+        & "$PSScriptRoot\Verify.ps1" -Launcher $launcher -TrayPayload ([ref]$embeddedTray)
+        [IO.File]::WriteAllBytes($tray,$embeddedTray)
     } else {
+        & "$repo\tray\Build.ps1" -OutputFile $tray
+        if (![IO.File]::Exists($tray)) { throw 'Native tray build failed.' }
         & $csc @opts "/out:$launcher" "$repo\Launcher.cs" "$repo\BongoCat-Layout.cs"
         if ($LASTEXITCODE) { throw 'Launcher build failed.' }
         [IO.File]::Copy($launcher,(Join-Path $out 'BongoCatHover.exe'),$true)
@@ -83,6 +91,6 @@ try {
     [IO.File]::WriteAllText((Join-Path $out 'SHA256SUMS.txt'),"$hash  $asset" + [Environment]::NewLine,[Text.Encoding]::ASCII)
     "$hash  $asset"
 } finally {
-    foreach ($p in $launcher,$icon,$setup) { if ([IO.File]::Exists($p)) { [IO.File]::Delete($p) } }
+    foreach ($p in $launcher,$icon,$setup,$tray) { if ([IO.File]::Exists($p)) { [IO.File]::Delete($p) } }
     if (![IO.Directory]::GetFileSystemEntries($tmp).Length) { [IO.Directory]::Delete($tmp,$false) }
 }

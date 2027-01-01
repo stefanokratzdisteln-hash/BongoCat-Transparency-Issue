@@ -170,7 +170,7 @@ switch ($Mode) {
         $history=Join-Path $base 'status.txt'
         if ([IO.File]::Exists($history)) {
             $last=[IO.File]::ReadAllText($history)
-            if ($last.Contains(' | v2 | ') -or $last.Contains(' | v2.1 | ') -or $last.Contains(' | v2.2 | ') -or $last.Contains(' | v2.3 | ')) { "最近一次启动记录 $($last.Trim())" }
+            if ($last.Contains(' | v2 | ') -or $last.Contains(' | v2.1 | ') -or $last.Contains(' | v2.2 | ') -or $last.Contains(' | v2.3 | ') -or $last.Contains(' | v2.4 | ')) { "最近一次启动记录 $($last.Trim())" }
         }
     }
     'Prepare' { Install-BongoTool; '在 Steam 游戏属性中粘贴以下整行启动选项。'; $option }

@@ -53,7 +53,7 @@ try {
     if (Test-Path -LiteralPath $report) { throw 'A fresh certification report directory is required.' }
     $PackagePath=(Get-Item -LiteralPath $PackagePath).FullName
     if (!$PackagePath.StartsWith($temp,[StringComparison]::OrdinalIgnoreCase) -or
-        [IO.Path]::GetFileName($PackagePath) -cne 'HoverTransparencyHelper-Preview-2.3.0.0-x64.msix') {
+        [IO.Path]::GetFileName($PackagePath) -cne 'HoverTransparencyHelper-Preview-2.4.0.0-x64.msix') {
         throw 'Expected the preview package created by this test.'
     }
 

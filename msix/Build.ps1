@@ -1,10 +1,10 @@
 #requires -Version 5.1
-# Use Microsoft's Windows SDK, .NET Framework compiler and only this repository's files.
+# Build from source with the Windows SDK, .NET Framework and the native tray toolchain.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ToolsDir,
     [Parameter(Mandatory)][string]$OutputDir,
-    [ValidatePattern('^[1-9]\d{0,4}\.\d{1,5}\.\d{1,5}\.0$')][string]$Version='2.3.0.0',
+    [ValidatePattern('^[1-9]\d{0,4}\.\d{1,5}\.\d{1,5}\.0$')][string]$Version='2.4.0.0',
     [string]$IdentityFile
 )
 $ErrorActionPreference='Stop'
@@ -79,6 +79,9 @@ $desktop.assembly.assemblyIdentity.name='HoverLogin'
 $desktop.Save("$workDir\Login.manifest")
 & $csc @opts '/define:MSIX,LOGIN_ONLY' "/win32manifest:$workDir\Login.manifest" "/out:$stage\HoverLogin.exe" @sources
 if ($LASTEXITCODE) {throw 'Sign-in launch build failed.'}
+# The launcher starts the tray with the game. It has no independent activation or startup entry.
+& "$repo\tray\Build.ps1" -OutputFile "$stage\BongoCatTray.exe"
+if (![IO.File]::Exists("$stage\BongoCatTray.exe")) {throw 'Missing native tray executable.'}
 $pri="$sdk\makepri.exe"
 $config="$workDir\pri.xml"
 & $pri createconfig /cf $config /dq en-US /pv 10.0.0 /o | Out-Null
@@ -97,7 +100,7 @@ $verify="$workDir\unpacked"
 if ($LASTEXITCODE) {throw 'MakeAppx unpack failed.'}
 foreach ($file in (Get-ChildItem $stage -Recurse -File)) {
     $rel=$file.FullName.Substring($stage.Length+1)
-    if ($rel -notmatch '^(AppxManifest\.xml|resources\.pri|LICENSE\.txt|HoverTransparencyHelper\.exe|HoverLogin\.exe|Assets\\[A-Za-z0-9.-]+\.png)$') {
+    if ($rel -notmatch '^(AppxManifest\.xml|resources\.pri|LICENSE\.txt|HoverTransparencyHelper\.exe|HoverLogin\.exe|BongoCatTray\.exe|Assets\\[A-Za-z0-9.-]+\.png)$') {
         throw "Unexpected file $rel."
     }
     if ($rel -eq 'AppxManifest.xml') {continue}
@@ -106,18 +109,40 @@ foreach ($file in (Get-ChildItem $stage -Recurse -File)) {
     }
 }
 $test=([xml][IO.File]::ReadAllText("$verify\AppxManifest.xml")).Package
+$apps=$test.SelectNodes(".//*[local-name()='Application']")
+$extensions=$test.SelectNodes(".//*[local-name()='Extension']")
+$aliases=$test.SelectNodes(".//*[local-name()='Extension' and @Category='windows.appExecutionAlias']")
 $alias=$test.SelectSingleNode(".//*[local-name()='ExecutionAlias']")
 $tasks=$test.SelectNodes(".//*[local-name()='Extension' and @Category='windows.startupTask']")
 $login=$test.SelectSingleNode(".//*[local-name()='StartupTask']")
 if ($test.Identity.Name -cne $pkg.Identity.Name -or $test.Identity.Publisher -cne $pkg.Identity.Publisher -or
     $test.Identity.Version -cne $Version -or $test.Properties.DisplayName -cne $pkg.Properties.DisplayName -or
     $test.Properties.PublisherDisplayName -cne $pkg.Properties.PublisherDisplayName -or
+    $apps.Count -ne 1 -or $apps[0].Executable -cne "$app.exe" -or $extensions.Count -ne 2 -or
+    $aliases.Count -ne 1 -or $aliases[0].Executable -cne "$app.exe" -or
+    $test.SelectNodes(".//*[local-name()='ExecutionAlias']").Count -ne 1 -or
+    $test.SelectNodes(".//*[local-name()='StartupTask']").Count -ne 1 -or
     $alias.Alias -cne "$app.exe" -or $tasks.Count -ne 1 -or $tasks[0].Executable -cne 'HoverLogin.exe' -or
     $tasks[0].EntryPoint -cne 'Windows.FullTrustApplication' -or $login.TaskId -cne 'HoverLogin' -or
     $login.Enabled -cne 'false' -or $login.DisplayName -cne $pkg.Properties.DisplayName -or
     ![IO.File]::Exists("$verify\HoverLogin.exe")) {
     throw 'Packaged metadata mismatch.'
 }
+# Check the extracted PE directly. A managed stub or a console process is not a tray build.
+$tray=[IO.BinaryReader]::new([IO.File]::OpenRead("$verify\BongoCatTray.exe"))
+try {
+    if ($tray.ReadUInt16() -ne 0x5A4D) {throw 'Expected a Windows tray executable.'}
+    $tray.BaseStream.Position=0x3C
+    $tray.BaseStream.Position=$tray.ReadUInt32()
+    if ($tray.ReadUInt32() -ne 0x4550 -or $tray.ReadUInt16() -ne 0x8664) {throw 'Expected an x64 tray executable.'}
+    $optional=$tray.BaseStream.Position+18 # Remaining COFF header after Machine.
+    $tray.BaseStream.Position=$optional
+    if ($tray.ReadUInt16() -ne 0x20B) {throw 'Expected PE32+.'}
+    $tray.BaseStream.Position=$optional+68 # Subsystem
+    if ($tray.ReadUInt16() -ne 2) {throw 'Expected a Windows GUI tray executable.'}
+    $tray.BaseStream.Position=$optional+112+14*8 # CLR data directory in PE32+
+    if ($tray.ReadUInt64() -ne 0) {throw 'Expected a native tray executable.'}
+} finally { $tray.Dispose() }
 [IO.File]::Move($partial,$target)
 $sha=(Get-FileHash -LiteralPath $target).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText("$target.sha256","$sha  " + [IO.Path]::GetFileName($target) + [Environment]::NewLine)

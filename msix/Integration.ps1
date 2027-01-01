@@ -39,6 +39,10 @@ try {
     if ($LASTEXITCODE) { throw 'MSIX integration harness compilation failed.' }
     & $exe $box
     if ($LASTEXITCODE) { throw 'MSIX integration checks failed.' }
+    # Configuration, status and restore must not install a loose tray in Documents or Startup.
+    if (Get-ChildItem -LiteralPath $box -Recurse -File -Filter 'BongoCatTray.exe') {
+        throw 'A package-only tray executable was copied into the simulated user profile.'
+    }
 } finally {
     $actual = Get-Item -LiteralPath $box
     if ($actual.FullName -eq $path -and $name -match '^msix-test-[0-9a-f]{32}$' -and

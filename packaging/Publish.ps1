@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $repo = 'stefanokratzdisteln-hash/BongoCat-Transparency-Issue'
 $sha = $env:GITHUB_SHA
-$tag = 'v2.3-signed'
+$tag = 'v2.4-signed'
 if ($env:GITHUB_ACTIONS -cne 'true' -or $env:GITHUB_REPOSITORY -cne $repo -or
     $env:GITHUB_EVENT_NAME -cne 'workflow_dispatch' -or $env:GITHUB_REF -cne 'refs/heads/main' -or
     $env:GITHUB_ACTOR -cne 'stefanokratzdisteln-hash' -or $env:GITHUB_TRIGGERING_ACTOR -cne $env:GITHUB_ACTOR -or
@@ -25,7 +25,7 @@ function Confirm-Revision {
 
 $dir = Join-Path (Split-Path $PSScriptRoot -Parent) 'dist'
 $launcher = Join-Path $dir 'launcher\BongoCatHover.exe'
-$asset = 'BongoCat-Hover-v2.3-Setup-x64.exe'
+$asset = 'BongoCat-Hover-v2.4-Setup-x64.exe'
 $setup = Join-Path $dir "installer\$asset"
 & "$PSScriptRoot\Verify.ps1" -Launcher $launcher -Setup $setup
 Confirm-Revision
@@ -38,7 +38,7 @@ $hashes[$asset] = $installerHash
 $notes = [IO.File]::ReadAllText("$PSScriptRoot\release-notes.md").Replace('@SETUP@',$installerHash).Replace('@LAUNCHER@',$launcherHash)
 $notesPath = Join-Path $dir 'notes.md'
 [IO.File]::WriteAllText($notesPath,$notes,[Text.UTF8Encoding]::new($false))
-Invoke-ReleaseGitHub release create $tag --repo $repo --draft --target $sha --title 'Bongo Cat Hover v2.3 for Windows x64' --notes-file $notesPath $setup $sums
+Invoke-ReleaseGitHub release create $tag --repo $repo --draft --target $sha --title 'Bongo Cat Hover v2.4 for Windows x64' --notes-file $notesPath $setup $sums
 $id = Invoke-ReleaseGitHub release view $tag --repo $repo --json databaseId --jq '.databaseId'
 if ($id -notmatch '^\d+$') { throw 'Missing draft ID.' }
 $endpoint = "repos/$repo/releases/$id"

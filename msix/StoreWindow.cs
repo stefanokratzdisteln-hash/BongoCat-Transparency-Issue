@@ -279,8 +279,8 @@ internal sealed partial class StoreWindow : Form
         if (busy) return;
         SetupEngine.Chinese=chinese;
         if (enable && MessageBox.Show(this,T(
-            "At Windows sign-in, wait for Steam, back up and enable the two hover settings in BongoCat_Data\\level0 if needed, and launch Bongo Cat? Enable Steam at sign-in separately and disable any older Bongo Cat startup shortcut.",
-            "是否在 Windows 登录时等待 Steam，按需备份并开启 BongoCat_Data\\level0 中的两项半透明设置，然后启动 Bongo Cat？请单独启用 Steam 自启动并停用旧版 Bongo Cat 启动快捷方式。"),
+            "At Windows sign-in, wait for Steam, back up and enable the two hover settings in BongoCat_Data\\level0 if needed, and launch Bongo Cat? The tray menu closes with the game. Enable Steam at sign-in separately and disable any older Bongo Cat startup shortcut.",
+            "是否在 Windows 登录时等待 Steam，按需备份并开启 BongoCat_Data\\level0 中的两项半透明设置，然后启动 Bongo Cat？托盘菜单随游戏退出。请单独启用 Steam 自启动并停用旧版 Bongo Cat 启动快捷方式。"),
             Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
         busy=true;
         Redraw();
@@ -363,8 +363,8 @@ internal sealed partial class StoreWindow : Form
             bool linked=accountKnown && configured;
             string status=!accountKnown?T("Manual setup","可手动设置"):linked?T("Linked","已关联"):T("Not linked","未关联");
             Hero(status,linked?Good:Neutral,T("Check before launch","启动前检查"),
-                T("Check hover transparency before each Steam launch, then exit automatically.",
-                  "每次从 Steam 启动前检查悬停设置，完成后退出。"),
+                T("Check before each Steam launch. A tray icon stays until Bongo Cat exits.",
+                  "每次从 Steam 启动前检查悬停设置，托盘图标随游戏退出。"),
                 linked?T("Disable checks","停用启动检查"):T("Enable checks","启用启动检查"),
                 delegate {Confirm(linked?"disable":"enable");},Symbol.None,accountKnown?(bool?)linked:null);
             Row(false,T("Set up manually","手动设置"),
@@ -402,8 +402,8 @@ internal sealed partial class StoreWindow : Form
                 missing?T("Check details","查看详情"):scanned && !enabled?T("Enable and play","开启并启动"):T("Check and play","检查并启动"),
                 delegate {if(missing)Details();else Confirm("play");},missing?Symbol.Info:Symbol.Play,keepNote:missing);
             Row(false,T("Check before launch","启动前检查"),
-                T("Checks each time you launch from Steam or a game shortcut, then exits.",
-                    "适用于 Steam 库和游戏快捷方式，检查后自动退出。"),
+                T("Check on each Steam launch and add a tray menu while Bongo Cat runs.",
+                    "从 Steam 启动时检查设置，游戏运行期间提供托盘菜单。"),
                 T("Steam setup","Steam 设置"),delegate { ChangePage(true); });
             Row(true,T("Game files","游戏文件"),
                 T("Close the game first. Restore the matching original and keep the backup.",
@@ -472,8 +472,8 @@ internal sealed partial class StoreWindow : Form
 #if !STANDALONE
     void HelpText()
     {
-        Notice(T("Can’t click the cat? Focus the game and press F4.\r\n\r\nUse only with a local Steam installation of Bongo Cat. You need write access to its data folder. No telemetry is collected.\r\n\r\nIf you already use v1 or v2, disable the previous checker before linking this app. Keep your backups. To remove this app, disable its launch option for each linked Steam account, restore the original, then uninstall in Windows Settings.\r\n\r\nIf the app was removed first, clear only the HoverTransparencyHelper.exe entry in Bongo Cat’s Steam launch options. Verify game files in Steam if needed.",
-            "无法点击猫咪？请选中游戏窗口并按 F4。\r\n\r\n仅适用于本机 Steam 版 Bongo Cat。需能写入游戏数据目录。工具不收集遥测数据。\r\n\r\n若已使用 v1 或 v2，请先停用旧检查器再关联本应用。请保留备份。卸载时，请先逐一停用各 Steam 账户的启动检查，还原原版，再从 Windows 设置中卸载。\r\n\r\n若已先卸载，请在 Bongo Cat 的 Steam 启动选项中仅移除 HoverTransparencyHelper.exe 对应的参数。必要时使用 Steam 验证游戏文件。"));
+        Notice(T("Right-click the tray icon and choose Exit Bongo Cat to quit. To hide the taskbar button, turn off Taskbar Icon in the game’s Settings → System. To temporarily disable hover, focus the game and press F4.\r\n\r\nUse only with a local Steam installation of Bongo Cat. You need write access to its data folder. No telemetry is collected.\r\n\r\nIf you already use v1 or v2, disable the previous checker before linking this app. Keep your backups. To remove this app, disable its launch option for each linked Steam account, restore the original, then uninstall in Windows Settings.\r\n\r\nIf the app was removed first, clear only the HoverTransparencyHelper.exe entry in Bongo Cat’s Steam launch options. Verify game files in Steam if needed.",
+            "右键单击托盘图标，选择「退出 Bongo Cat」即可关闭游戏。如需隐藏任务栏按钮，请在游戏内的「设置 → 系统」取消勾选「任务栏图标」。选中游戏窗口并按 F4 可暂时关闭悬停半透明。\r\n\r\n仅适用于本机 Steam 版 Bongo Cat。需能写入游戏数据目录。工具不收集遥测数据。\r\n\r\n若已使用 v1 或 v2，请先停用旧检查器再关联本应用。请保留备份。卸载时，请先逐一停用各 Steam 账户的启动检查，还原原版，再从 Windows 设置中卸载。\r\n\r\n若已先卸载，请在 Bongo Cat 的 Steam 启动选项中仅移除 HoverTransparencyHelper.exe 对应的参数。必要时使用 Steam 验证游戏文件。"));
     }
     async void Confirm(string action)
     {
@@ -482,14 +482,14 @@ internal sealed partial class StoreWindow : Form
         switch(action)
         {
             case "play":
-                msg=T("Close Bongo Cat first. Back up the original if needed and enable the two hover settings in BongoCat_Data\\level0, then start the game through Steam? This will not change Steam options.",
-                    "请先关闭 Bongo Cat。是否在需要时备份原版、开启 BongoCat_Data\\level0 中的两项悬停设置，然后通过 Steam 启动游戏？不会更改 Steam 参数。"); break;
+                msg=T("Close Bongo Cat first. Back up and enable the two hover settings in BongoCat_Data\\level0 if needed, then start through Steam? A tray menu stays until the game closes. Steam options stay unchanged.",
+                    "请先关闭 Bongo Cat。是否在需要时备份原版、开启 BongoCat_Data\\level0 中的两项悬停设置，然后通过 Steam 启动游戏？托盘菜单随游戏退出。不会更改 Steam 参数。"); break;
             case "restore":
                 msg=T("Restore the original level0 if an exact backup is available? Disable all launch checks first or the next launch may turn the effect back on.",
                     "是否在有完全匹配的备份时还原原始 level0？请先停用所有启动检查，否则下次启动可能再次开启。"); break;
             case "enable":
-                msg=T("Close Steam and Bongo Cat first. Add this app to Bongo Cat's launch options for this Steam account? Each launch can back up and change two local level0 settings. Disable this option before removing the app or the game may not start.",
-                    "请先退出 Steam 与 Bongo Cat。是否仅为此 Steam 账户的 Bongo Cat 添加启动选项？每次启动可自动备份并修改本机 level0 的两项设置。卸载本应用前须先停用，否则游戏可能无法启动。"); break;
+                msg=T("Close Steam and Bongo Cat first. Add launch checks and the in-game tray menu to Bongo Cat for this Steam account? Each launch can back up and change two local level0 settings. Disable this option before removing the app or the game may not start.",
+                    "请先退出 Steam 与 Bongo Cat。是否仅为此 Steam 账户的 Bongo Cat 添加启动检查和托盘菜单？每次启动可自动备份并修改本机 level0 的两项设置。卸载本应用前须先停用，否则游戏可能无法启动。"); break;
             default:
                 msg=T("Close Steam and Bongo Cat first. Remove this app’s launch option for this account? Game files and backups will be kept.",
                     "请先退出 Steam 与 Bongo Cat。是否从当前账户移除本工具的启动选项？游戏文件及备份保持不变。"); break;
@@ -512,7 +512,7 @@ internal sealed partial class StoreWindow : Form
             });
             if (action=="play")
             {
-                Process.Start(new ProcessStartInfo("steam://rungameid/3419430") {UseShellExecute=true});
+                await Launcher.PlayWithTrayAsync();
                 busy=false;
                 Close();
                 return;

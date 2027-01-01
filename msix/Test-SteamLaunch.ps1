@@ -7,12 +7,12 @@ if ($env:GITHUB_ACTIONS -cne 'true' -or $env:MSIX_TEST_HOST -cne 'github-hosted'
     $env:GITHUB_REPOSITORY -cne 'stefanokratzdisteln-hash/BongoCat-Transparency-Issue' -or
     $env:GITHUB_REF -cne 'refs/heads/msix-store' -or !$env:RUNNER_TEMP -or
     (Get-CimInstance Win32_OperatingSystem).ProductType -ne 3 -or
-    !(Get-AppxPackage -Name HoverTransparencyHelper.Preview)) {throw 'Isolated GitHub Windows Server VM required.'}
+    (Get-AppxPackage -Name HoverTransparencyHelper.Preview).Version -ne '2.4.0.0') {throw 'Isolated GitHub Windows Server VM and v2.4 preview required.'}
 $base=(Get-Item -LiteralPath $Workspace).FullName
 if ((Split-Path $base -Parent) -ne (Get-Item -LiteralPath $env:RUNNER_TEMP).FullName -or
     (Split-Path $base -Leaf) -notmatch '^hover-msix-[0-9a-f]{32}$') {throw 'Unexpected test workspace.'}
 $key='HKCU:\Software\Valve\Steam'
-if ((Test-Path -LiteralPath $key) -or (Get-Process -Name steam,BongoCat -ErrorAction SilentlyContinue)) {
+if ((Test-Path -LiteralPath $key) -or (Get-Process -Name steam,BongoCat,BongoCatTray -ErrorAction SilentlyContinue)) {
     throw 'This VM already contains Steam or related processes.'
 }
 $repo=Split-Path $PSScriptRoot -Parent
@@ -72,12 +72,16 @@ function Confirm-Launch([int]$Build,[string]$Expected,[string]$Outcome) {
         if ($Outcome -eq 'repaired' -and (Get-FileHash -LiteralPath "$homeFolder\Backups\$Build\$off.original").Hash -cne $off) {
             throw 'Missing verified backup.'
         }
-        Write-Host "PASS installed alias, build $Build, $Outcome, synthetic child arguments, directory and nonresident launch."
+        Write-Host "PASS installed alias, build $Build, $Outcome, synthetic child arguments, directory and launcher exit."
     } finally {
         [IO.File]::WriteAllText("$game\release","done")
         $proc.Dispose()
-        $until=[DateTime]::UtcNow.AddSeconds(8)
-        while ((Get-Process -Name BongoCat -ErrorAction SilentlyContinue) -and [DateTime]::UtcNow -lt $until) {Start-Sleep -Milliseconds 100}
+        # A Server runner may lack Explorer. Allow the tray to stop without requiring an icon.
+        $until=[DateTime]::UtcNow.AddSeconds(30)
+        while (Get-Process -Name BongoCat,BongoCatTray -ErrorAction SilentlyContinue) {
+            if ([DateTime]::UtcNow -ge $until) {throw 'The synthetic game or its tray did not exit.'}
+            Start-Sleep -Milliseconds 100
+        }
     }
 }
 $null=New-Item -Path $key -Force

@@ -22,7 +22,7 @@ jobs:
           # Build the actual previous package for an upgrade test.
           fetch-depth: 0
           persist-credentials: false
-      - name: Test the UI, upgrade v2.2 to v2.3 and verify the alias and removal
+      - name: Test the UI, upgrade v2.3 to v2.4 and verify the tray, alias and removal
         shell: powershell
         env:
           MSIX_TEST_HOST: ${{ runner.environment }}

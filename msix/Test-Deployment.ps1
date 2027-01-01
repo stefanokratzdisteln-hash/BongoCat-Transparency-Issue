@@ -22,10 +22,12 @@ Write-Host "OS $($os.Caption), session $([Diagnostics.Process]::GetCurrentProces
 $identity = 'HoverTransparencyHelper.Preview'
 $publisher = 'CN=HoverTransparencyHelperPreview'
 $aliasPath = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\HoverTransparencyHelper.exe'
+$trayAlias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\BongoCatTray.exe'
 $homeDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'BongoCatHover'
 $marker = Join-Path $homeDir 'store-selftest.txt'
 $hadHome = Test-Path -LiteralPath $homeDir
 if ((Get-AppxPackage -Name $identity) -or (Test-Path -LiteralPath $aliasPath) -or
+    (Test-Path -LiteralPath $trayAlias) -or (Get-Process -Name BongoCatTray -ErrorAction SilentlyContinue) -or
     (Test-Path -LiteralPath $marker)) { throw 'Expected a clean runner.' }
 
 $temp = (Get-Item -LiteralPath $env:RUNNER_TEMP).FullName
@@ -67,8 +69,9 @@ function Remove-Preview {
     while ([IO.File]::Exists($aliasPath) -and [DateTime]::UtcNow -lt $limit) {
         Start-Sleep -Milliseconds 500
     }
-    if ((Get-AppxPackage -Name $identity) -or [IO.File]::Exists($aliasPath)) {
-        throw 'Package or alias remained after removal.'
+    if ((Get-AppxPackage -Name $identity) -or [IO.File]::Exists($aliasPath) -or
+        [IO.File]::Exists($trayAlias) -or (Get-Process -Name BongoCatTray -ErrorAction SilentlyContinue)) {
+        throw 'Package, alias or tray process remained after removal.'
     }
 }
 
@@ -92,15 +95,16 @@ try {
         }
     }
 
-    # Pin the commit behind the original annotated v2.2 tag for the upgrade test.
-    $baseline = 'd407266f2bb695bd470f4d87aae2088d6df951dc'
+    # Pin the original v2.3 release for the upgrade test.
+    $baseline = '2e7997f29c5190129b387ab882bf95c6249e0430'
     $oldSource = Join-Path $work 'previous'
     $oldArchive = Join-Path $work 'previous.zip'
     & git -C (Split-Path -Parent $PSScriptRoot) archive --format=zip "--output=$oldArchive" $baseline
     if ($LASTEXITCODE) { throw 'The previous Store release is missing from the checkout.' }
     [IO.Compression.ZipFile]::ExtractToDirectory($oldArchive,$oldSource)
-    $versions = '2.2.0.0','2.3.0.0'
+    $versions = '2.3.0.0','2.4.0.0'
     $packages = @{}
+    $trayHash = $null
     foreach ($version in $versions) {
         $output = (New-Item -ItemType Directory -Path (Join-Path $work $version)).FullName
         $buildScript = if ($version -ceq $versions[0]) { "$oldSource\msix\Build.ps1" } else { "$PSScriptRoot\Build.ps1" }
@@ -119,6 +123,19 @@ try {
                 throw 'Refusing to install a package that is not the expected preview.'
             }
             $tasks = $manifest.SelectNodes("//*[local-name()='Extension' and @Category='windows.startupTask']")
+            $trayEntry = $archive.GetEntry('BongoCatTray.exe')
+            if ([bool]$trayEntry -ne ($version -ceq $versions[1]) -or
+                $manifest.SelectNodes("//*[local-name()='Application']").Count -ne 1 -or
+                $manifest.SelectNodes("//*[local-name()='ExecutionAlias']").Count -ne 1 -or
+                $manifest.SelectNodes("//*[local-name()='StartupTask']").Count -ne 1 -or
+                $manifest.OuterXml -match 'BongoCatTray\.exe') {
+                throw "Unexpected tray packaging or activation entry for $version."
+            }
+            if ($trayEntry) {
+                $stream = $trayEntry.Open()
+                try { $trayHash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+                finally { $stream.Dispose() }
+            }
             $loginExe = $archive.GetEntry('HoverLogin.exe')
             if (!$loginExe -or $tasks.Count -ne 1 -or $tasks[0].Executable -cne 'HoverLogin.exe' -or
                 $tasks[0].EntryPoint -cne 'Windows.FullTrustApplication' -or
@@ -162,12 +179,20 @@ try {
         $family = $apps[0].PackageFamilyName
         $loginInstalled = [IO.File]::Exists((Join-Path $apps[0].InstallLocation 'HoverLogin.exe'))
         if (!$loginInstalled) { throw "Missing installed sign-in executable for $version." }
+        $trayPath = Join-Path $apps[0].InstallLocation 'BongoCatTray.exe'
+        if ([IO.File]::Exists($trayPath) -ne ($version -ceq $versions[1]) -or [IO.File]::Exists($trayAlias)) {
+            throw "Unexpected installed tray or alias for $version."
+        }
+        if ($version -ceq $versions[1] -and (Get-FileHash -LiteralPath $trayPath -Algorithm SHA256).Hash -cne $trayHash) {
+            throw 'Installed tray does not match the packaged executable.'
+        }
         Write-Host "PASS deployed $version as $family."
         Assert-ExecutionAlias $family
+        if (Get-Process -Name BongoCatTray -ErrorAction SilentlyContinue) { throw 'Self-test left a running tray.' }
     }
     & "$PSScriptRoot\Test-SteamLaunch.ps1" -Workspace $work -AliasPath $aliasPath
     Remove-Preview
-    Write-Host 'PASS removed the package and its execution alias.'
+    Write-Host 'PASS removed the package and its execution alias. No tray process remains.'
     & "$PSScriptRoot\Test-StoreKit.ps1" -PackagePath $package -ReportDir (Join-Path $work 'WACK')
 } finally {
     try {

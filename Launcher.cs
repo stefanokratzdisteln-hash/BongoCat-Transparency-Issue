@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("Bongo Cat Hover Launcher")]
 [assembly: System.Reflection.AssemblyProduct("Bongo Cat Hover")]
 [assembly: System.Reflection.AssemblyDescription("Check the local hover setting before launching Bongo Cat from Steam")]
-[assembly: System.Reflection.AssemblyVersion("2.3.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.4.0.0")]
 #endif
 
 internal static partial class Launcher
@@ -174,7 +174,7 @@ internal static partial class Launcher
         }
 #else
         try { File.WriteAllText(Path.Combine(Home, "status.txt"), DateTime.Now.ToString("s") +
-              " | v2.3 | " + msg + Environment.NewLine, Encoding.UTF8); }
+              " | v2.4 | " + msg + Environment.NewLine, Encoding.UTF8); }
 #endif
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
@@ -251,6 +251,112 @@ internal static partial class Launcher
         SetPaths(File.ReadAllText(Path.Combine(Home, "steamapps.path"), Encoding.UTF8).Trim());
 #endif
     }
+    // The Store package contains the native tray. GitHub builds carry the same file
+    // as a resource, so a standalone launch also works before Steam is configured.
+#if !MSIX
+    static string EnsureTray(out string digest)
+    {
+        const string name = "BongoCatTray.exe";
+        byte[] data;
+        using (var source = typeof(Launcher).Assembly.GetManifestResourceStream(name))
+        {
+            Check(source != null && source.Length > 0 && source.Length < 4194304, "Missing tray resource");
+            using (var buffer = new MemoryStream()) { source.CopyTo(buffer); data = buffer.ToArray(); }
+        }
+        digest = Hash(data);
+        string root = Path.Combine(Home, "Tray");
+        string folder = Path.Combine(root, digest);
+        foreach (string path in new[] { Home, root, folder })
+        {
+            Directory.CreateDirectory(path);
+            Check((File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0, "Unexpected tray path");
+        }
+        string exe = Path.Combine(folder, name);
+        if (!File.Exists(exe))
+        {
+            string temp = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                using (var f = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    f.Write(data, 0, data.Length);
+                try { File.Move(temp, exe); }
+                catch (IOException) { if (!File.Exists(exe)) throw; } // simultaneous Play + Steam
+            }
+            finally { if (File.Exists(temp)) File.Delete(temp); }
+        }
+        Check((File.GetAttributes(exe) & FileAttributes.ReparsePoint) == 0, "Unexpected tray file");
+        return exe;
+    }
+#endif
+    static void StartTray(Process gameProcess)
+    {
+        // Optional UI must never prevent the game from starting or keep Steam waiting.
+        if (gameProcess == null) return;
+        try
+        {
+            if (gameProcess.HasExited) return;
+            string args = gameProcess.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " +
+                gameProcess.StartTime.ToFileTimeUtc().ToString(System.Globalization.CultureInfo.InvariantCulture);
+#if MSIX
+            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BongoCatTray.exe");
+#else
+            string digest;
+            string path = EnsureTray(out digest);
+            // Keep the file locked against replacement from verification until creation.
+            using (var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var algorithm = SHA256.Create())
+            {
+                Check(locked.Length < 4194304 && BitConverter.ToString(algorithm.ComputeHash(locked)).Replace("-", "") == digest,
+                      "Unexpected tray payload");
+#endif
+                using (var trayProcess = Process.Start(new ProcessStartInfo(path, args)
+                    { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(path) })) { }
+#if !MSIX
+            }
+#endif
+        }
+        catch (Exception) { /* No tray is safer than interrupting a successful launch. */ }
+    }
+
+#if MSIX || STANDALONE
+    // A steam:// URI returns a Steam process, not the game. Match only a new
+    // process at the exact checked path in this session. The native tray also
+    // verifies its creation time, and a per-game mutex prevents duplicate icons.
+    internal static async System.Threading.Tasks.Task PlayWithTrayAsync()
+    {
+        string expected = game;
+        DateTime start = DateTime.UtcNow;
+        using (Process client = Process.Start(new ProcessStartInfo("steam://rungameid/3419430")
+            { UseShellExecute = true })) { }
+        await System.Threading.Tasks.Task.Run(delegate {
+            int session;
+            using (var current = Process.GetCurrentProcess()) session = current.SessionId;
+            var wait = Stopwatch.StartNew();
+            while (wait.ElapsedMilliseconds < 60000)
+            {
+                Process[] candidates = Process.GetProcessesByName("BongoCat");
+                try
+                {
+                    foreach (var p in candidates)
+                    {
+                        try
+                        {
+                            if (p.SessionId != session || p.StartTime.ToUniversalTime() < start ||
+                                !String.Equals(p.MainModule.FileName, expected, StringComparison.OrdinalIgnoreCase)) continue;
+                            StartTray(p);
+                            return;
+                        }
+                        catch (System.ComponentModel.Win32Exception) { }
+                        catch (InvalidOperationException) { }
+                    }
+                }
+                finally { foreach (var p in candidates) p.Dispose(); }
+                Thread.Sleep(500);
+            }
+        });
+    }
+#endif
+
     static int Execute(string[] args, bool steam, bool login)
     {
         LoadPaths();
@@ -307,6 +413,7 @@ internal static partial class Launcher
 #endif
             return 740;
         }
+        StartTray(child);
         if (child != null) child.Dispose();
         Log(status + " | launched");
         return 0;

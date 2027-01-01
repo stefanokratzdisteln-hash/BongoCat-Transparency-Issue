@@ -15,11 +15,11 @@
 
 **[从微软商店安装 Hover Transparency Helper](https://apps.microsoft.com/detail/9N4TP2MHV8LW)（推荐）**
 
-**v2.3 已正式上架微软商店**，适用于 Windows x64，程序包版本为 `2.3.0.0`。商店负责签名并提供更新。已安装商店版的用户可直接在商店更新。
+**微软商店版 v2.3（`2.3.0.0`）** 已正式上架，适用于 Windows x64。商店负责签名并提供更新。若要使用新的托盘图标，请确认已安装 **2.4.0.0 或更高版本**。商店更新通过微软认证并发布后即可获取。
 
-[GitHub v2.3 安装包（Windows x64）](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/BongoCat-Hover-v2.3-Setup-x64.exe) · [SHA-256 校验文件](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/SHA256SUMS.txt) · [发布说明](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.3)
+[GitHub v2.4 安装包（Windows x64）](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.4/BongoCat-Hover-v2.4-Setup-x64.exe) · [SHA-256 校验文件](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.4/SHA256SUMS.txt) · [发布说明](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.4)
 
-GitHub 独立安装包**未经代码签名**，Windows 可能显示“未知发布者”。下方保留原版 v1、v2 和 v2.2 的下载链接。
+GitHub 独立安装包**未经代码签名**，Windows 可能显示“未知发布者”。下方保留原版 v1、v2、v2.2 和 v2.3 的下载链接。
 
 [代码签名政策](./CODE_SIGNING.md) · [MIT 许可证](./LICENSE) · [Windows 构建结果](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/actions/workflows/windows.yml) · [全部版本](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases)
 
@@ -27,9 +27,18 @@ GitHub 独立安装包**未经代码签名**，Windows 可能显示“未知发�
 
 > **如果无法点击猫咪**，请通过任务栏或 **Alt+Tab** 切回 Bongo Cat，再按 **F4**。这会关闭本次运行的悬停半透明，同时退出游戏模式。
 
-## v2.3 界面
+## 通过系统托盘退出 Bongo Cat
 
-新版采用深色磨砂界面，放大了**概览**中的 **Steam 设置**和**还原原版**按钮。把鼠标移到猫爪上即可预览半透明效果，不会改动游戏文件。鼠标悬停在标题上，或按 **Tab** 聚焦对应按钮，即可查看说明。
+**需要 2.4.0.0 或更高版本。** 可从**概览**启动游戏，通过已启用**自动检查**的 Steam 启动，或在登录 Windows 时使用**自动启动**。
+
+1. 要将猫咪留在桌面上，同时隐藏任务栏按钮，请打开游戏内的**设置 → 系统**，取消勾选**任务栏图标**。在游戏内重新勾选**鼠标悬停时半透明**后，任务栏按钮可能再次出现。
+2. 要退出游戏，请右键单击 Windows 时钟旁系统托盘中的 **Bongo Cat** 图标，选择**退出 Bongo Cat**。若没有看到图标，请展开隐藏的图标。此命令会请求游戏正常关闭。若游戏仍在运行，请使用游戏内的退出功能。
+
+游戏启动后，启动检查结束。独立的 `BongoCatTray.exe` 只在游戏运行期间保留，不添加新的启动项。直接运行 `BongoCat.exe` 时可能没有托盘图标。从“概览”单次启动时，工具最多等待游戏启动 60 秒。若更新耗时更久，请等更新完成，再通过已启用**自动检查**的 Steam 重新启动游戏。
+
+## v2.3 推出的界面
+
+工具采用深色磨砂界面，放大了**概览**中的 **Steam 设置**和**还原原版**按钮。把鼠标移到猫爪上即可预览半透明效果，不会改动游戏文件。鼠标悬停在标题上，或按 **Tab** 聚焦对应按钮，即可查看说明。
 
 半透明关闭时，主按钮显示**开启并启动**，已开启时显示**检查并启动**。
 
@@ -64,7 +73,8 @@ GitHub 独立安装包**未经代码签名**，Windows 可能显示“未知发�
 
 | 版本 | 检查时机 | 登录 Windows 后的行为 |
 | --- | --- | --- |
-| **[微软商店版 v2.3](https://apps.microsoft.com/detail/9N4TP2MHV8LW)（推荐）** | 可单次检查，也可在每次通过 Steam 启动前检查。 | 可通过 Windows 启动任务自动启动游戏。 |
+| **[微软商店版](https://apps.microsoft.com/detail/9N4TP2MHV8LW)（推荐）** | 可单次检查，也可在每次通过 Steam 启动前检查。 | 可通过 Windows 启动任务自动启动游戏。 |
+| [GitHub v2.4](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.4) | 可单次检查，也可在每次通过 Steam 启动前检查。托盘图标保留至游戏退出。 | 可通过当前 Windows 用户的快捷方式自动启动游戏。 |
 | [GitHub v2.3](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.3) | 可单次检查，也可安装启动器，在每次通过 Steam 启动前检查。 | 可通过当前 Windows 用户的快捷方式自动启动游戏。 |
 | [GitHub v2.2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2) | 启动时检查，按需修复后退出。 | 可通过当前 Windows 用户的快捷方式自动启动游戏。 |
 | [v2 · 原版安装包](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/BongoCat-Hover-v2-Setup-x64.exe) | 每次通过 Steam 启动前检查一次，随后退出。 | 不自动启动游戏。 |
@@ -79,14 +89,14 @@ GitHub 独立安装包**未经代码签名**，Windows 可能显示“未知发�
 3. 若需保持 Steam 开启，可选择**复制启动选项**，将完整的一行粘贴到 **Bongo Cat → 属性 → 通用 → 启动选项**。若已有启动参数，请先备份并解决冲突。商店版使用已注册的别名 `%LOCALAPPDATA%\Microsoft\WindowsApps\HoverTransparencyHelper.exe`，启动器保留在应用包内。
 4. 卸载前，请关闭**登录启动 → 自动启动**。退出 Steam 和 Bongo Cat 后，为每个已关联的账户关闭 **Steam 设置 → 自动检查**，再选择**概览 → 还原原版**。最后从 Windows 设置卸载。若已卸载，请先在 Steam 中移除失效的工具启动参数，再启动游戏。
 
-[商店版 v2.3 指南](./msix/README.md) · [商店版隐私政策](./msix/PRIVACY.md) · [旧版商店 v2.2 指南](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/2dcfde93b58523173d6d6a2a9db3fddfd9f9287d/msix/README.md)
+[商店版指南](./msix/README.md) · [商店版隐私政策](./msix/PRIVACY.md) · [旧版商店 v2.2 指南](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/2dcfde93b58523173d6d6a2a9db3fddfd9f9287d/msix/README.md)
 
-## 安装 GitHub v2.3
+## 安装 GitHub v2.4
 
-请使用装有 .NET Framework 4.8 的 Windows x64 系统。在本机 Steam 库中运行一次 Bongo Cat 并退出。从同一发布页下载[安装包](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/BongoCat-Hover-v2.3-Setup-x64.exe)和 [SHA256SUMS.txt](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/SHA256SUMS.txt)。在下载目录中打开 PowerShell，运行以下命令。请先将结果与校验文件核对，再运行安装包。校验值可帮助核对文件内容，无法验证发布者身份。
+请使用装有 .NET Framework 4.8 的 Windows x64 系统。在本机 Steam 库中运行一次 Bongo Cat 并退出。从同一发布页下载[安装包](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.4/BongoCat-Hover-v2.4-Setup-x64.exe)和 [SHA256SUMS.txt](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.4/SHA256SUMS.txt)。在下载目录中打开 PowerShell，运行以下命令。请先将结果与校验文件核对，再运行安装包。校验值可帮助核对文件内容，无法验证发布者身份。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\BongoCat-Hover-v2.3-Setup-x64.exe
+Get-FileHash -Algorithm SHA256 .\BongoCat-Hover-v2.4-Setup-x64.exe
 ```
 
 如需**单次启动**，直接打开安装包，使用**概览**中的主按钮即可。此操作保留原有的 Steam 启动选项。如需在游戏更新后继续自动检查，请选择下列任一安装方式。
@@ -103,12 +113,13 @@ Get-FileHash -Algorithm SHA256 .\BongoCat-Hover-v2.3-Setup-x64.exe
 2. 在 Steam 库中右键 **Bongo Cat → 属性 → 通用 → 启动选项**。粘贴完整的一行，保留双引号和 `--steam %command%`。如果已有参数，请先备份原设置并解决冲突。
 3. 关闭属性窗口，通过 Steam 启动游戏。[Steam 启动选项帮助](https://help.steampowered.com/en/faqs/view/7D01-D2DD-D75E-2955) · [Windows 上使用 %command% 的示例](https://github.com/mtkennerly/ludusavi/blob/master/docs/help/game-launch-wrapping.md#steam)
 
-请保留 `Documents\BongoCatHover` 文件夹，其中包含 `BongoCatHover.exe`、`steamapps.path` 和 `Backups`。请保留对应版本的安装包，方便以后更改设置。若移动游戏库，请重新执行**安装或修复**。
+请保留 `Documents\BongoCatHover` 文件夹，其中包含 `BongoCatHover.exe`、`steamapps.path` 和 `Backups`。GitHub v2.4 会将托盘程序解压到 `Documents\BongoCatHover\Tray\<sha256>\BongoCatTray.exe`，其中 `<sha256>` 代表该文件的 SHA-256 摘要。请保留对应版本的安装包，方便以后更改设置。若移动游戏库，请重新执行**安装或修复**。
 
 ### 升级与旧版安装包
 
-两种 v2.3 安装方式都会复制校验通过的 v1 备份、保留原件，并停用旧版托盘程序及其登录快捷方式。从 v2 或 v2.2 升级时会沿用现有备份。旧界面的操作步骤请参阅 [v2 和 v2.2 安装与还原指南](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/2dcfde93b58523173d6d6a2a9db3fddfd9f9287d/README.zh-CN.md)。
+两种 v2.4 安装方式都会复制校验通过的 v1 备份、保留原件，并停用旧版托盘程序及其登录快捷方式。从 v2、v2.2 或 v2.3 升级时会沿用现有备份。已安装 GitHub 启动器的用户请用 v2.4 执行**安装或修复**，更新启动器后即可使用托盘功能。旧界面的操作步骤请参阅 [v2 和 v2.2 安装与还原指南](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/2dcfde93b58523173d6d6a2a9db3fddfd9f9287d/README.zh-CN.md)。
 
+- **v2.3** · [Windows x64 安装包](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/BongoCat-Hover-v2.3-Setup-x64.exe) · [SHA-256](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/SHA256SUMS.txt) · [发布说明](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.3)
 - **v2.2** · [Windows x64 安装包](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.2/BongoCat-Hover-v2.2-Setup-x64.exe) · [SHA-256](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.2/SHA256SUMS.txt) · [发布说明](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2)
 - **v2** · [Windows x64 安装包](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/BongoCat-Hover-v2-Setup-x64.exe) · [SHA-256](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/SHA256SUMS.txt) · [发布说明](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2) · [源码](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v2)
 
@@ -118,17 +129,17 @@ Get-FileHash -Algorithm SHA256 .\BongoCat-Hover-v2.3-Setup-x64.exe
 
 | 版本 | 开启方式 | 关闭方式（保留 Steam 设置） |
 | --- | --- | --- |
-| 微软商店版 v2.3 | 打开**登录启动 → 自动启动**。 | 关闭同一开关。 |
-| GitHub v2.3 | 用上方任一方式安装启动器，再打开**登录启动 → 自动启动**。 | 关闭同一开关。 |
+| 微软商店版 v2.3 / v2.4 | 打开**登录启动 → 自动启动**。 | 关闭同一开关。 |
+| GitHub v2.3 / v2.4 | 用上方任一方式安装启动器，再打开**登录启动 → 自动启动**。 | 关闭同一开关。 |
 | 微软商店版 v2.2 | **登录启动 → 启用登录启动** | **登录启动 → 停用登录启动** |
 | GitHub v2.2 | 安装完成后，在安装器中选择 **Windows 登录启动… → 启用**。 | **Windows 登录启动… → 移除登录快捷方式** |
 
 - **微软商店版**使用包内的 Windows 启动任务，与 Steam 启动检查相互独立。若 Windows 已禁用该任务，请在“启动应用”中管理 **Hover Transparency Helper**，再回到工具刷新。
 - **GitHub 版**在当前用户的启动文件夹中添加 `Bongo Cat (Steam).lnk`，保留同名的其他快捷方式。若工具提示冲突，请按 **Win+R** 输入 `shell:startup`，核对目标后再决定是否移走。GitHub 快捷方式指向 `Documents\BongoCatHover\BongoCatHover.exe`，参数为 `--login`。
 
-登录时，工具会等待 Steam 运行满 **15 秒**并确认游戏更新已完成，总计最多等待 **120 秒**。随后检查悬停设置，在兼容的游戏版本上按需修复，启动游戏后退出。游戏已运行时会跳过重复启动。如果等待超时，请在 Steam 完成更新后手动启动游戏。
+登录时，工具会等待 Steam 运行满 **15 秒**并确认游戏更新已完成，总计最多等待 **120 秒**。随后检查悬停设置，在兼容的游戏版本上按需修复，启动游戏后退出。游戏已运行时会跳过重复启动。v2.4 的独立托盘图标会保留至游戏退出。如果等待超时，请在 Steam 完成更新后手动启动游戏。
 
-## 停用或还原 GitHub v2.3
+## 停用或还原 GitHub v2.4
 
 退出 Bongo Cat 和 Steam，运行对应版本的安装包。以下两项操作也会移除 GitHub 启动器创建的登录快捷方式，保留其他快捷方式和备份。
 
@@ -163,7 +174,7 @@ GitHub 启动器的日志位于 `Documents\BongoCatHover\status.txt`，商店版
 
 ## 源码与测试
 
-参见[安装器构建文件](./packaging)、[原始 v2 安装包源码](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/19d65dff42f06912b35aa01b39146e125ea5dd78)和[维护者签名流程](./packaging/signpath/README.md)。本机构建的文件未签名。MIT 许可证适用于本工具，Steam 和游戏由各自的发行方单独提供。
+参见[安装器构建文件](./packaging)、[原始 v2 安装包源码](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/19d65dff42f06912b35aa01b39146e125ea5dd78)和[维护者签名流程](./packaging/signpath/README.md)。构建 v2.4 的[托盘程序](./tray)还需包含 `gcc`、`windres` 和 `objdump` 的 x64 MinGW-w64。必要时，将 `BONGOCAT_MINGW_BIN` 设为工具链的 `bin` 文件夹。本机构建的文件未签名。MIT 许可证适用于本工具，Steam 和游戏由各自的发行方单独提供。
 
 Windows PowerShell 5.1 源码工具包含用于自动配置的 `安装启动检查.cmd`、用于手动配置的 `生成启动选项.cmd` 和用于查看状态的 `只读检查.cmd`。请使用安装器管理登录快捷方式。集成测试需要自行提供同一版本的原始场景和全局文件。请勿上传游戏文件、备份、注册表快照或 Steam 账户数据。
 
