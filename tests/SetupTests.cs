@@ -23,11 +23,11 @@ internal static class SetupTests
         catch (IOException e) { if (e.Message.Contains(expected)) return; throw; }
         throw new Exception("Unexpected success: " + action);
     }
-    static void Shortcut(string path, string args)
+    static void Shortcut(string path, string args, string target = null)
     {
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
         dynamic link = shell.CreateShortcut(path);
-        link.TargetPath = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+        link.TargetPath = target ?? Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
         link.Arguments = args;
         link.Save(); // Only a fixture in the temporary directory. Never executed.
     }
@@ -71,6 +71,8 @@ internal static class SetupTests
         string clean = Digest(profile);
         var setup = new SetupEngine(docs,local,start,steam,7);
         string installed = Path.Combine(setup.Home,"BongoCatHover.exe");
+        string login = Path.Combine(start,"Bongo Cat (Steam).lnk");
+        Blocked(setup,"login-on","Install this version");
         Blocked(new SetupEngine(docs,local,start,steam,0),"install","one Steam account");
         SteamOptions.Set(profile,"-existing",true);
         string conflict = Digest(profile);
@@ -82,6 +84,39 @@ internal static class SetupTests
               "Manual installation changed Steam settings or did not install the packaged launcher.");
         Console.WriteLine("PASS multiple accounts, conflicting options, manual installation and library discovery");
 
+        Check(!File.Exists(login),"Sign-in must be opt-in.");
+        setup.TestLoginProblem = "Cannot run as administrator";
+        Blocked(setup,"login-on","administrator");
+        setup.TestLoginProblem = "";
+        Check(!File.Exists(login),"Failed preflight created a shortcut.");
+        File.WriteAllText(installed,"old launcher");
+        Blocked(setup,"login-on","Install this version");
+        File.Copy(P("payload.exe"),installed,true);
+        foreach(string previous in new[] { Path.Combine(setup.Home,"BongoCatLogin.exe"), "other.exe", installed })
+        {
+            Shortcut(login,"--login",previous);
+            string saved = Digest(login);
+            Blocked(setup,"login-on","Another sign-in");
+            Blocked(setup,"login-off","Another sign-in");
+            Check(Digest(login)==saved,"Existing sign-in shortcut altered.");
+            File.Delete(login);
+        }
+        setup.Apply("login-on");
+        string verified = Digest(login);
+        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
+        dynamic actual = shell.CreateShortcut(login);
+        Check(String.Equals((string)actual.TargetPath,installed,StringComparison.OrdinalIgnoreCase) &&
+              (string)actual.Arguments=="--login" &&
+              String.Equals((string)actual.WorkingDirectory,setup.Home,StringComparison.OrdinalIgnoreCase) &&
+              (BitConverter.ToUInt32(File.ReadAllBytes(login),20) & 0x2000)==0,"Unexpected startup link.");
+        setup.Apply("login-on");
+        Check(Digest(login)==verified,"Re-enabling replaced the shortcut.");
+        setup.Apply("login-off");
+        setup.Apply("login-off");
+        Check(!File.Exists(login) && Digest(profile)==conflict && Digest(other)==clean && Digest(scene)==offHash,
+            "Sign-in changes must leave profiles and the game alone.");
+        Console.WriteLine("PASS sign-in opt-in, existing shortcuts, compatibility, ordinary permissions and independent removal");
+
         SteamOptions.Set(profile,"-existing",false);
         setup.Apply("install");
         string configured = Digest(profile);
@@ -91,11 +126,13 @@ internal static class SetupTests
         var info = new ProcessStartInfo(installed,"--enable") { UseShellExecute=false, CreateNoWindow=true };
         using (var child = Process.Start(info))
             Check(child.WaitForExit(15000) && child.ExitCode==0 && Digest(scene)==Hash(on),"Installed launcher failed.");
+        setup.Apply("login-on");
         setup.Apply("disable");
-        Check(Digest(profile)==clean && Digest(scene)==Hash(on),"Disable must keep the enabled scene.");
+        Check(!File.Exists(login) && Digest(profile)==clean && Digest(scene)==Hash(on),"Disable must remove sign-in and keep the enabled scene.");
         setup.Apply("install");
+        setup.Apply("login-on");
         setup.Apply("restore");
-        Check(Digest(profile)==clean && Digest(scene)==offHash &&
+        Check(!File.Exists(login) && Digest(profile)==clean && Digest(scene)==offHash &&
               Digest(Path.Combine(setup.Home,"Backups","91",offHash+".original"))==offHash,"Restore failed.");
         Console.WriteLine("PASS embedded launcher, repeat install, enable, disable and byte-exact restore");
 
@@ -116,8 +153,11 @@ internal static class SetupTests
         Check(!File.Exists(flag) && !File.Exists(link) && Digest(backup)==offHash &&
             Digest(Path.Combine(upgrade.Home,"Backups","90",offHash+".original"))==offHash &&
             SteamOptions.Read(profile)==upgrade.Option,"v1 migration failed.");
-        upgrade.Apply("restore");
-        Check(Digest(scene)==offHash && Digest(profile)==clean && Digest(other)==clean,"Migrated restore failed.");
+        Shortcut(login,"--login",Path.Combine(setup.Home,"BongoCatLogin.exe"));
+        string originalShortcut = Digest(login);
+        string restored = upgrade.Apply("restore");
+        Check(restored.Contains("Another sign-in") && Digest(login)==originalShortcut &&
+            Digest(scene)==offHash && Digest(profile)==clean && Digest(other)==clean,"Migrated restore failed.");
         Console.WriteLine("PASS corrupt v1 backup, unrelated shortcut, v1 migration and exact cross-build restore");
     }
 }

@@ -8,7 +8,53 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using Windows.ApplicationModel;
+using Windows.Foundation;
+
+// Windows owns this registration, its per-user consent, and cleanup on uninstall.
+internal static class SignInTask
+{
+    // The .NET Framework compiler uses the OS WinMetadata files rather than a
+    // separate SDK projection. Bridge the WinRT completion event to a Task.
+    static Task<T> Complete<T>(IAsyncOperation<T> operation)
+    {
+        var result = new TaskCompletionSource<T>();
+        operation.Completed = delegate(IAsyncOperation<T> sender, AsyncStatus state) {
+            try { result.TrySetResult(sender.GetResults()); }
+            catch (Exception ex) { result.TrySetException(ex); }
+        };
+        return result.Task;
+    }
+    static Task<StartupTask> GetTask()
+    {
+        if (SetupEngine.PackageFamily().Length == 0)
+            throw new InvalidOperationException(SetupEngine.T(
+                "Install the app from Microsoft Store to use sign-in launch.",
+                "请先从 Microsoft Store 安装本应用，再设置登录启动。"));
+        return Complete(StartupTask.GetAsync("HoverLogin"));
+    }
+    internal static async Task<StartupTaskState> Read()
+    {
+        StartupTask task = await GetTask();
+        return task.State;
+    }
+    internal static async Task<StartupTaskState> Change(bool enable)
+    {
+        StartupTask task = await GetTask();
+        // Recheck the state in case Settings or Task Manager changed it while the dialog was open.
+        if (enable && task.State == StartupTaskState.Disabled)
+        {
+            string game = Path.Combine(new SetupEngine().Library(), @"common\BongoCat\BongoCat.exe");
+            string issue = LoginCompatibility.Problem(game, SetupEngine.Chinese);
+            if (!String.IsNullOrEmpty(issue)) throw new InvalidOperationException(issue);
+            return await Complete(task.RequestEnableAsync());
+        }
+        if (!enable && task.State == StartupTaskState.Enabled) task.Disable();
+        return task.State;
+    }
+}
 
 internal sealed partial class SetupEngine
 {
@@ -122,6 +168,10 @@ internal static partial class Launcher
                 string family = SetupEngine.PackageFamily();
                 if (family.Length == 0) return 4;
                 new SetupEngine().RequireAlias();
+                // Read but never opt a user in during package checks.
+                var state = Task.Run(() => SignInTask.Read());
+                if (!state.Wait(10000)) return 7;
+                Console.WriteLine("Sign-in registration: " + state.Result);
                 using (var window = new StoreWindow(false)) { window.CreateControl(); }
                 Directory.CreateDirectory(Home);
                 string marker = Path.Combine(Home, "store-selftest.txt");

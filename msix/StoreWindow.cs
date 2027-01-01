@@ -5,6 +5,7 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Windows.ApplicationModel;
 
 internal sealed class StoreWindow : Form
 {
@@ -20,7 +21,8 @@ internal sealed class StoreWindow : Form
         return Math.Min(dpi/96f, Math.Min((area.Width-28)/944f,(area.Height-76)/600f));
     }
     readonly Icon mark;
-    bool chinese, steamPage, busy, scanned, compatible, enabled, configured, accountKnown;
+    bool chinese, steamPage, signInPage, busy, scanned, compatible, enabled, configured, accountKnown;
+    StartupTaskState? signInState;
     string build = "";
     string T(string english, string zh) { return chinese ? zh : english; }
     int D(int value) { return (int)Math.Round(value * scale); }
@@ -123,18 +125,97 @@ internal sealed class StoreWindow : Form
     }
     internal void ChangePage(bool steam)
     {
+        signInPage=false;
         steamPage=steam;
         Redraw();
+    }
+    internal void ShowSignIn()
+    {
+        steamPage=false;
+        signInPage=true;
+        Redraw();
+    }
+    void SignInControls()
+    {
+        bool on=signInState==StartupTaskState.Enabled || signInState==StartupTaskState.EnabledByPolicy;
+        bool managed=signInState==StartupTaskState.DisabledByPolicy || signInState==StartupTaskState.EnabledByPolicy;
+        bool userOff=signInState==StartupTaskState.DisabledByUser;
+        string title=!signInState.HasValue ? T("Check Windows startup settings","请检查 Windows 启动设置") :
+            on ? T("Launch at sign-in is on","已启用登录启动") : T("Launch at sign-in is off","登录启动已关闭");
+        string note=managed ? T("Your organization manages this setting. Contact your administrator to change it.",
+            "此设置由你的组织管理。如需更改，请联系管理员。") :
+            userOff || !signInState.HasValue ? T("Open Settings → Apps → Startup. Find Hover Transparency Helper, then return here and refresh.",
+            "打开 Windows 设置 → 应用 → 启动，找到 Hover Transparency Helper。更改后请返回并刷新。") :
+            T("The helper checks hover transparency, starts Bongo Cat and exits. Steam launch options stay unchanged.",
+            "登录后检查悬停半透明，启动 Bongo Cat，随后退出。不会改动 Steam 启动选项。");
+        LabelAt(T("WINDOWS SIGN-IN","WINDOWS 登录启动"),56,115,640,29,14,Mint,true);
+        LabelAt(title,54,145,653,51,32,Color.White,true);
+        LabelAt(note,56,204,620,52,16,Color.FromArgb(217,232,244));
+        if (signInState==StartupTaskState.Enabled || signInState==StartupTaskState.Disabled)
+            ActionAt(on ? T("Disable at sign-in","停用登录启动") : T("Enable at sign-in","启用登录启动"),
+                688,174,194,46,Mint,Ink,delegate { ChangeSignIn(!on); });
+        else ActionAt(T("Refresh","刷新"),688,174,194,46,Mint,Ink,Scan);
+        Row(false,T("Start Steam with Windows","让 Steam 随 Windows 启动"),
+            T("Enable Steam in Startup apps. The helper waits up to two minutes for Steam and game updates. Disable any older Bongo Cat startup shortcut.",
+            "请在“启动应用”中启用 Steam，并停用旧版 Bongo Cat 启动快捷方式。工具最多等待两分钟，让 Steam 启动或完成游戏更新。"),
+            T("Windows settings","Windows 设置"),OpenStartupSettings);
+        Row(true,T("Game missing after sign-in?","登录后没有看到猫咪？"),
+            T("For error 740, open BongoCat.exe → Properties → Compatibility and clear “Run this program as an administrator”.",
+            "遇到错误 740，请在 BongoCat.exe → 属性 → 兼容性中取消勾选“以管理员身份运行此程序”。"),
+            T("Troubleshoot","排查问题"),SignInHelp);
+    }
+    void OpenStartupSettings()
+    {
+        try { Process.Start(new ProcessStartInfo("ms-settings:startupapps") { UseShellExecute=true }); }
+        catch (Exception) { Notice(T("Open Windows Settings → Apps → Startup.","请打开 Windows 设置 → 应用 → 启动。"),true); }
+    }
+    void SignInHelp()
+    {
+        Notice(T("Set Steam to start with Windows and sign in. Keep only one login option for Bongo Cat. If you previously installed the GitHub version, disable its startup shortcut first.\r\n\r\nCheck Documents\\BongoCatHover\\store-status.txt for the last launch result. For error 740, browse the game files in Steam. Open BongoCat.exe → Properties → Compatibility and clear “Run this program as an administrator”. If your organization requires elevation, leave sign-in launch off.",
+            "请设置 Steam 随 Windows 启动并登录。Bongo Cat 只需保留一个登录启动项。若曾使用 GitHub 版，请先停用其旧启动快捷方式。\r\n\r\n上次启动结果位于“文档”下的 BongoCatHover\\store-status.txt。遇到错误 740，请在 Steam 中浏览游戏文件，打开 BongoCat.exe → 属性 → 兼容性，取消勾选“以管理员身份运行此程序”。若组织要求管理员权限，请保持登录启动关闭。"));
+    }
+    async void ChangeSignIn(bool enable)
+    {
+        if (busy) return;
+        SetupEngine.Chinese=chinese;
+        if (enable && MessageBox.Show(this,T(
+            "At Windows sign-in, wait for Steam, back up and enable the two hover settings in BongoCat_Data\\level0 if needed, and launch Bongo Cat? Enable Steam at sign-in separately and disable any older Bongo Cat startup shortcut.",
+            "是否在 Windows 登录时等待 Steam，按需备份并开启 BongoCat_Data\\level0 中的两项半透明设置，然后启动 Bongo Cat？请单独启用 Steam 自启动并停用旧版 Bongo Cat 启动快捷方式。"),
+            Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
+        busy=true;
+        Redraw();
+        try
+        {
+            signInState=await SignInTask.Change(enable);
+            if ((enable && signInState==StartupTaskState.Disabled) || (!enable && signInState==StartupTaskState.Enabled))
+                Notice(T("Windows did not apply this change. Check Settings → Apps → Startup.",
+                    "Windows 未应用更改。请检查“设置 → 应用 → 启动”。"),true);
+        }
+        catch (Exception ex) { Notice(ex.Message,true); }
+        finally { busy=false; Redraw(); }
     }
     void Redraw()
     {
         SuspendLayout();
         while (Controls.Count>0) Controls[0].Dispose();
-        LabelAt(StoreIdentity.Title,88,12,437,33,21,Ink,true);
-        LabelAt(T("Unofficial utility for Bongo Cat on Steam","适用于 Steam 版 Bongo Cat 的非官方工具"),89,43,438,24,14,Secondary);
-        ActionAt(T("Overview","概览"),529,21,112,40,steamPage?Canvas:Accent,steamPage?Ink:Color.White,delegate { ChangePage(false); });
-        ActionAt(T("Steam setup","Steam 设置"),650,21,139,40,steamPage?Accent:Canvas,steamPage?Color.White:Ink,delegate { ChangePage(true); });
+        LabelAt(StoreIdentity.Title,88,12,305,33,19,Ink,true);
+        LabelAt(T("Unofficial utility for Bongo Cat on Steam","适用于 Steam 版 Bongo Cat 的非官方工具"),89,43,304,24,14,Secondary);
+        bool overview=!steamPage && !signInPage;
+        ActionAt(T("Overview","概览"),397,21,107,40,overview?Accent:Canvas,overview?Color.White:Ink,delegate { ChangePage(false); });
+        ActionAt(T("Steam setup","Steam 设置"),511,21,129,40,steamPage?Accent:Canvas,steamPage?Color.White:Ink,delegate { ChangePage(true); });
+        ActionAt(T("Windows sign-in","登录启动"),647,21,149,40,signInPage?Accent:Canvas,signInPage?Color.White:Ink,ShowSignIn);
         ActionAt(T("简体中文","English"),804,21,110,40,Color.White,Ink,delegate { chinese=!chinese; SetupEngine.Chinese=chinese; Redraw(); });
+        if (signInPage) SignInControls();
+        else GameControls();
+        LabelAt(busy ? T("Working…","处理中…") : T("Can't click the cat? Focus the game and press F4.","无法点击猫咪时，请选中游戏窗口并按 F4。"),32,543,487,34,15,Secondary);
+        ActionAt(T("Refresh","刷新"),535,542,116,37,Color.White,Ink,Scan);
+        ActionAt(T("Backups","备份目录"),661,542,117,37,Color.White,Ink,Backups);
+        ActionAt(T("Help","帮助"),788,542,126,37,Color.White,Ink,HelpText);
+        ResumeLayout();
+        Invalidate(true);
+    }
+    void GameControls()
+    {
         string caption=steamPage ? T("STEAM LAUNCH OPTIONS","STEAM 启动选项") :
             T("TRANSLUCENT ON HOVER","鼠标悬停时半透明") + (build.Length>0 ? "    /    " + T("BUILD ","构建 ")+build : "");
         string headline=steamPage ?
@@ -162,12 +243,6 @@ internal sealed class StoreWindow : Form
             Row(false,T("Check on every Steam launch","每次从 Steam 启动前检查"),T("Use the Steam library or your usual game shortcut. The helper closes after launch and does not run in the background.","通过 Steam 库或原有游戏快捷方式启动。检查完成后工具随即退出，无需后台常驻。"),T("Steam setup","Steam 设置"),delegate { ChangePage(true); });
             Row(true,T("Restore original","还原原版"),T("Close the game first. Restore only if the original matches a verified backup. Your backups will be kept.","请先关闭游戏。仅在原始内容与已验证备份完全一致时还原，备份将保留。"),T("Restore original","还原原版"),delegate { Confirm("restore"); });
         }
-        LabelAt(busy ? T("Working…","处理中…") : T("Can't click the cat? Focus the game and press F4.","无法点击猫咪时，请选中游戏窗口并按 F4。"),32,543,487,34,15,Secondary);
-        ActionAt(T("Refresh","刷新"),535,542,116,37,Color.White,Ink,Scan);
-        ActionAt(T("Backups","备份目录"),661,542,117,37,Color.White,Ink,Backups);
-        ActionAt(T("Help","帮助"),788,542,126,37,Color.White,Ink,HelpText);
-        ResumeLayout();
-        Invalidate(true);
     }
     internal bool Ready { get { return scanned && !busy; } }
     void Notice(string msg,bool warning=false)
@@ -183,6 +258,8 @@ internal sealed class StoreWindow : Form
         Redraw();
         try
         {
+            try { signInState=await SignInTask.Read(); }
+            catch (Exception) { signInState=null; }
             await Task.Run(delegate {
                 accountKnown=configured=compatible=false;
                 build=problem="";

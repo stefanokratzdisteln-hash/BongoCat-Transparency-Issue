@@ -13,7 +13,7 @@ on:
         default: test
         options:
           - test
-          - sign-and-publish-v2.1
+          - sign-and-publish-v2.2
 
 permissions:
   contents: read
@@ -33,10 +33,12 @@ jobs:
           persist-credentials: false
       - name: Test isolated Steam options
         run: .\tests\Options.ps1
+      - name: Test opt-in login, simulated elevation, restoration and setup
+        run: .\tests\SignIn.ps1
       - name: Check metadata, embedded launcher and release safeguards
         run: .\tests\Build.ps1
       - name: Require owner, approved project and main for release
-        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'sign-and-publish-v2.1'
+        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'sign-and-publish-v2.2'
         env:
           APPROVED: ${{ vars.SIGNPATH_APPROVED }}
           OWNER: ${{ github.repository_owner }}
@@ -46,22 +48,22 @@ jobs:
               $env:OWNER -cne $env:GITHUB_TRIGGERING_ACTOR -or $env:APPROVED -cne 'true') {
             throw 'Release locked. Require SignPath approval and a manual owner run on main.'
           }
-          $refs = git ls-remote "https://github.com/$env:GITHUB_REPOSITORY.git" refs/heads/main refs/tags/v2.1
+          $refs = git ls-remote "https://github.com/$env:GITHUB_REPOSITORY.git" refs/heads/main refs/tags/v2.2-signed
           if ($LASTEXITCODE -or @($refs).Count -ne 1 -or ($refs -split '\s+')[0] -cne $env:GITHUB_SHA) {
-            throw 'Expected the current main revision and no existing v2.1 tag.'
+            throw 'Expected the current main revision and no existing v2.2-signed tag.'
           }
 
   sign:
     name: Sign launcher, then installer
     if: >-
-      github.event_name == 'workflow_dispatch' && inputs.operation == 'sign-and-publish-v2.1' &&
+      github.event_name == 'workflow_dispatch' && inputs.operation == 'sign-and-publish-v2.2' &&
       github.repository == 'stefanokratzdisteln-hash/BongoCat-Transparency-Issue' &&
       github.ref == 'refs/heads/main' && github.actor == github.repository_owner &&
       vars.SIGNPATH_APPROVED == 'true'
     needs: test
     runs-on: windows-2022
     timeout-minutes: 150
-    concurrency: bongocat-hover-v2-1-sign
+    concurrency: bongocat-hover-v2-2-sign
     environment: signpath-production
     permissions:
       contents: read
@@ -113,7 +115,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-input-${{ github.run_attempt }}
-          path: dist/unsigned/BongoCat-Hover-v2.1-Setup-x64.exe
+          path: dist/unsigned/BongoCat-Hover-v2.2-Setup-x64.exe
           if-no-files-found: error
           retention-days: 2
       - name: Request installer signature and await manual approval
@@ -130,7 +132,7 @@ jobs:
           output-artifact-directory: dist/installer
       - name: Verify both signatures and the embedded bytes
         run: |
-          .\packaging\Verify.ps1 -Launcher .\dist\launcher\BongoCatHover.exe -Setup .\dist\installer\BongoCat-Hover-v2.1-Setup-x64.exe
+          .\packaging\Verify.ps1 -Launcher .\dist\launcher\BongoCatHover.exe -Setup .\dist\installer\BongoCat-Hover-v2.2-Setup-x64.exe
       - name: Transfer verified pair to the release job
         id: verified
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -138,17 +140,17 @@ jobs:
           name: verified-pair-${{ github.run_attempt }}
           path: |
             dist/launcher/BongoCatHover.exe
-            dist/installer/BongoCat-Hover-v2.1-Setup-x64.exe
+            dist/installer/BongoCat-Hover-v2.2-Setup-x64.exe
           if-no-files-found: error
           retention-days: 2
 
   publish:
-    name: Verify again and publish v2.1
+    name: Verify again and publish v2.2
     needs: sign
     if: github.event_name == 'workflow_dispatch' && vars.SIGNPATH_APPROVED == 'true'
     runs-on: windows-2022
     timeout-minutes: 15
-    concurrency: bongocat-hover-v2-1-publish
+    concurrency: bongocat-hover-v2-2-publish
     permissions:
       actions: read
       contents: write

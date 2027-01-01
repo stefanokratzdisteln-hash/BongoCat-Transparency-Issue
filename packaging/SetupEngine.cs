@@ -17,7 +17,11 @@ internal sealed partial class SetupEngine
     public readonly string Home;
     readonly string steam;
 #if !MSIX
-    readonly string oldHome, startup;
+    readonly string oldHome, startup, login;
+    const string LoginDescription = "Bongo Cat Hover - Windows sign-in (3419430)";
+#if SETUP_TEST
+    internal string TestLoginProblem = "";
+#endif
 #endif
     readonly uint active;
 #if !MSIX
@@ -41,6 +45,7 @@ internal sealed partial class SetupEngine
 #else
         oldHome = Path.Combine(local, "BongoCatHover");
         startup = Path.Combine(start, "BongoCat Hover.lnk");
+        login = Path.Combine(start, "Bongo Cat (Steam).lnk");
 #endif
         steam = String.IsNullOrWhiteSpace(steamRoot) ? "" : Path.GetFullPath(steamRoot);
         active = user;
@@ -218,14 +223,91 @@ internal sealed partial class SetupEngine
             return result;
         }
     }
+    // Only claim the shortcut created by this installer. A previous standalone
+    // login helper can have the same filename and must be left alone.
+    bool OwnLoginLink(string file)
+    {
+        Regular(file);
+        if (new FileInfo(file).Length > 1048576) return false;
+        byte[] link = File.ReadAllBytes(file);
+        if (link.Length < 76 || BitConverter.ToUInt32(link, 0) != 76 ||
+            (BitConverter.ToUInt32(link, 20) & 0x2000) != 0) return false;
+        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
+        dynamic shortcut = shell.CreateShortcut(file);
+        return String.Equals((string)shortcut.TargetPath, Path.Combine(Home, "BongoCatHover.exe"), StringComparison.OrdinalIgnoreCase)
+            && (string)shortcut.Arguments == "--login"
+            && String.Equals((string)shortcut.WorkingDirectory, Home, StringComparison.OrdinalIgnoreCase)
+            && (string)shortcut.Description == LoginDescription;
+    }
+    static string LoginConflict()
+    {
+        return T("Another sign-in shortcut already exists. It was left untouched. Check Bongo Cat (Steam).lnk in shell:startup before switching.",
+                 "已有其他登录快捷方式，已保留原文件。切换前请在 shell:startup 中检查 Bongo Cat (Steam).lnk。");
+    }
+    string DisableLogin(bool standalone)
+    {
+        if (!File.Exists(login)) return standalone ? T("No sign-in shortcut to remove.", "没有需要移除的登录快捷方式。") : "";
+        if (!OwnLoginLink(login))
+        {
+            if (standalone) throw new IOException(LoginConflict());
+            return "\r\n\r\n" + LoginConflict();
+        }
+        File.Delete(login);
+        return (standalone ? "" : "\r\n\r\n") + T("Windows sign-in shortcut removed.", "已移除 Windows 登录快捷方式。");
+    }
+    string EnableLogin()
+    {
+        string installed = Path.Combine(Home, "BongoCatHover.exe");
+        string saved = Path.Combine(Home, "steamapps.path");
+        if (File.Exists(login) && !OwnLoginLink(login)) throw new IOException(LoginConflict());
+        string installFirst = T("Install this version first. Choose Install or repair, or Set up manually to keep Steam open.",
+            "请先安装此版本。选择“安装或修复”，或选择“手动设置”以保持 Steam 运行。");
+        if (!File.Exists(installed) || !File.Exists(saved)) throw new IOException(installFirst);
+        Regular(Home);
+        Regular(installed);
+        Regular(saved);
+        byte[] payload = Payload();
+        if (new FileInfo(installed).Length != payload.Length || Hash(File.ReadAllBytes(installed)) != Hash(payload))
+            throw new IOException(installFirst);
+        string apps = Library();
+        if (!String.Equals(Path.GetFullPath(File.ReadAllText(saved).Trim()), apps, StringComparison.OrdinalIgnoreCase))
+            throw new IOException(T("The Steam library has moved. Repair the installation first.", "Steam 库已移动。请先修复安装。"));
+#if SETUP_TEST
+        string problem = TestLoginProblem;
+#else
+        string problem = LoginCompatibility.Problem(Path.Combine(apps, @"common\BongoCat\BongoCat.exe"), Chinese);
+#endif
+        if (!String.IsNullOrEmpty(problem)) throw new IOException(problem);
+        if (File.Exists(login)) return T("The shortcut already exists. Check Startup apps in Windows Settings if it is disabled.",
+            "登录快捷方式已存在。若已禁用，请在 Windows 设置的“启动应用”中检查。");
+        // Save and validate outside Startup. File.Move refuses to overwrite a new conflict.
+        string tmp = Path.Combine(Home, Guid.NewGuid().ToString("N") + ".lnk");
+        try
+        {
+            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
+            dynamic shortcut = shell.CreateShortcut(tmp);
+            shortcut.TargetPath = installed;
+            shortcut.Arguments = "--login";
+            shortcut.WorkingDirectory = Home;
+            shortcut.Description = LoginDescription;
+            shortcut.Save();
+            if (!OwnLoginLink(tmp)) throw new IOException(T("Shortcut verification failed.", "快捷方式验证失败。"));
+            File.Move(tmp, login);
+        }
+        finally { if (File.Exists(tmp)) File.Delete(tmp); }
+        return T("Sign-in shortcut added. Keep Steam enabled in Windows Startup apps.",
+                 "已添加登录快捷方式。请在 Windows 启动应用中保持 Steam 启用。");
+    }
     public string Apply(string action)
     {
+        if (action == "login-off") return DisableLogin(true);
+        if (action == "login-on") return EnableLogin();
         if (action != "install" && action != "manual" && action != "restore" && action != "disable")
             throw new ArgumentException("Unknown action");
         if (!Directory.Exists(steam)) throw new IOException(T("Steam was not found.", "找不到 Steam。"));
         bool manual = action == "manual";
         bool restore = action == "restore";
-        string profile = null;
+        string profile = null, loginResult = "";
         if (!manual)
         {
             NeedIdle();
@@ -237,8 +319,9 @@ internal sealed partial class SetupEngine
             if (restore || action == "disable")
             {
                 SteamOptions.Set(profile, Option, false);
+                loginResult = DisableLogin(false);
                 if (!restore) return T("Checks disabled. The current game file is unchanged.",
-                                      "已停用检查，游戏文件保持不变。");
+                                      "已停用检查，游戏文件保持不变。") + loginResult;
             }
         }
         string apps = Library();
@@ -271,7 +354,7 @@ internal sealed partial class SetupEngine
             NeedIdle();
             string result = Run(installed, "--restore", launcher);
             return T("Checks disabled. The default is off. Backups were retained.",
-                     "已停用检查，默认值已关闭。备份已保留。") + "\r\n\r\n" + result;
+                     "已停用检查，默认值已关闭。备份已保留。") + "\r\n\r\n" + result + loginResult;
         }
         if (manual) return T("Launcher installed. Copy the line below into Bongo Cat's Launch Options in Steam.",
                              "启动器已安装。请复制下方整行，粘贴到 Steam 中 Bongo Cat 的启动选项。");

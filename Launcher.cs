@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("Bongo Cat Hover Launcher")]
 [assembly: System.Reflection.AssemblyProduct("Bongo Cat Hover")]
 [assembly: System.Reflection.AssemblyDescription("Check the local hover setting before launching Bongo Cat from Steam")]
-[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.2.0.0")]
 #endif
 
 internal static partial class Launcher
@@ -174,7 +174,7 @@ internal static partial class Launcher
         }
 #else
         try { File.WriteAllText(Path.Combine(Home, "status.txt"), DateTime.Now.ToString("s") +
-              " | v2.1 | " + msg + Environment.NewLine, Encoding.UTF8); }
+              " | v2.2 | " + msg + Environment.NewLine, Encoding.UTF8); }
 #endif
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
@@ -189,44 +189,123 @@ internal static partial class Launcher
         level = Path.Combine(dir, "BongoCat_Data", "level0");
         globals = Path.Combine(dir, "BongoCat_Data", "globalgamemanagers.assets");
     }
-    static int Execute(string[] args, bool steam)
+    static bool SteamReady()
+    {
+#if TESTING
+        return File.Exists(Path.Combine(Home, "simulated-steam.flag"));
+#else
+        string client = Microsoft.Win32.Registry.GetValue(
+            @"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamExe", null) as string;
+        if (String.IsNullOrEmpty(client)) return false;
+        client = Path.GetFullPath(client);
+        int session;
+        using (Process current = Process.GetCurrentProcess()) session = current.SessionId;
+        var clients = Process.GetProcessesByName("steam");
+        try
+        {
+            foreach (var p in clients)
+            {
+                try
+                {
+                    if (p.SessionId == session && (DateTime.UtcNow - p.StartTime.ToUniversalTime()).TotalSeconds >= 15 &&
+                        String.Equals(client, p.MainModule.FileName, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+                catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception) { }
+            }
+            return false;
+        }
+        finally { foreach (var p in clients) p.Dispose(); }
+#endif
+    }
+    // Never hold the edit mutex while waiting for Steam or an update.
+    static bool WaitForLogin()
+    {
+#if TESTING
+        const int timeout = 900, poll = 50;
+#else
+        const int timeout = 120000, poll = 1000;
+#endif
+        var timer = Stopwatch.StartNew();
+        string reason = "Steam not ready";
+        while (timer.ElapsedMilliseconds < timeout)
+        {
+            if (IsGameOpen()) { Log("login | already running"); return false; }
+            if (SteamReady())
+            {
+                try { LoadPaths(); Build(); if (File.Exists(game)) return true; reason = "Game is missing"; }
+                catch (InvalidDataException ex) { reason = ex.Message; }
+                catch (IOException ex) { reason = ex.Message; }
+            }
+            Thread.Sleep(poll);
+        }
+        Log("login | skipped | " + reason);
+        return false;
+    }
+    static void LoadPaths()
     {
 #if MSIX && !TESTING
         SetPaths(new SetupEngine().Library());
 #else
         SetPaths(File.ReadAllText(Path.Combine(Home, "steamapps.path"), Encoding.UTF8).Trim());
 #endif
+    }
+    static int Execute(string[] args, bool steam, bool login)
+    {
+        LoadPaths();
         string dir = Path.GetDirectoryName(game);
         if (steam)
         {
             Check(args.Length >= 2 && File.Exists(game) &&
                   String.Equals(Path.GetFullPath(args[1]), game, StringComparison.OrdinalIgnoreCase),
                   "Expected the installed BongoCat.exe. Check the Steam launch options.");
-            if (IsGameOpen()) { Log("Already running. Skipped duplicate launch."); return 0; }
         }
+        bool launch = steam || login;
+        if (launch && IsGameOpen()) { Log("Already running. Skipped duplicate launch."); return 0; }
+        string readyBuild = login ? Build() : null;
         var sw = Stopwatch.StartNew();
         string status;
         try { status = RunCheck(args[0]); }
         catch (Exception ex)
         {
-            if (!steam) throw;
+            if (!launch) throw;
             // Unknown update layouts must not block use of the unmodified game.
             status = "SKIPPED | " + ex.Message;
         }
         status += " | check=" + sw.ElapsedMilliseconds + "ms";
-        if (!steam) { Console.WriteLine(status); return 0; }
+        if (!launch) { Console.WriteLine(status); return 0; }
+        if (login)
+        {
+            status = "login | " + status;
+            Check(SteamReady() && Build() == readyBuild && File.Exists(game), "Steam state changed before launch");
+        }
         if (IsGameOpen()) { Log(status + " | already running"); return 0; }
         var tail = new StringBuilder();
         for (int i = 2; i < args.Length; ++i) tail.Append(Quote(args[i])).Append(' ');
         var info = new ProcessStartInfo(game, tail.ToString()) { WorkingDirectory = dir, UseShellExecute = false };
         Process child;
-        try { child = Process.Start(info); }
+        try
+        {
+#if TESTING
+            if (File.Exists(Path.Combine(Home, "simulated-740.flag")))
+                throw new System.ComponentModel.Win32Exception(740);
+#endif
+            child = Process.Start(info);
+        }
         catch (System.ComponentModel.Win32Exception ex)
         {
             if (ex.NativeErrorCode != 740) throw;
-            // Honor an existing Windows "Run as administrator" flag on the game only.
-            info.UseShellExecute = true;
-            child = Process.Start(info);
+            // Do not repeat the launch with elevated privileges.
+            const string reason = "ERROR 740 | Open BongoCat.exe > Properties > Compatibility and clear Run this program as an administrator.";
+            Log(status + " | " + reason);
+#if !TESTING
+            if (!login)
+                MessageBox.Show(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh"
+                    ? "错误 740。请在 BongoCat.exe 的属性 → 兼容性中取消勾选“以管理员身份运行此程序”，然后重试。"
+                    : reason, "Bongo Cat Hover", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+#endif
+            return 740;
         }
         if (child != null) child.Dispose();
         Log(status + " | launched");
@@ -235,14 +314,20 @@ internal static partial class Launcher
     [STAThread]
     static int Main(string[] args)
     {
+#if LOGIN_ONLY
+        if (args.Length != 0) return 2;
+        args = new string[] { "--login" };
+#endif
         bool steam = args.Length > 0 && args[0] == "--steam";
-#if MSIX && !TESTING
+        bool login = args.Length == 1 && args[0] == "--login";
+#if MSIX && !TESTING && !LOGIN_ONLY
         if (!steam) return StoreEntry(args);
 #endif
-        if (!steam && (args.Length != 1 || (args[0] != "--status" && args[0] != "--enable" && args[0] != "--restore")))
+        if (!steam && !login && (args.Length != 1 || (args[0] != "--status" && args[0] != "--enable" && args[0] != "--restore")))
             return 2;
         try
         {
+            if (login && !WaitForLogin()) return IsGameOpen() ? 0 : 4;
 #if TESTING
             string lockName = @"Local\BongoCatHover.Tests." + Hash(Encoding.UTF8.GetBytes(Home));
 #else
@@ -252,13 +337,14 @@ internal static partial class Launcher
             {
                 try { if (!gate.WaitOne(5000)) return 3; }
                 catch (AbandonedMutexException) { }
-                try { return Execute(args, steam); }
+                try { return Execute(args, steam, login); }
                 finally { gate.ReleaseMutex(); }
             }
         }
         catch (Exception ex)
         {
-            if (!steam) Console.WriteLine("ERROR | " + ex.Message);
+            if (login) Log("login | ERROR | " + ex.Message);
+            else if (!steam) Console.WriteLine("ERROR | " + ex.Message);
             else
             {
                 Log("ERROR | " + ex.Message);

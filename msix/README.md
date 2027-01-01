@@ -2,7 +2,7 @@
 
 [English](#hover-transparency-helper--msix) · [简体中文](#微软商店版本)
 
-This branch adapts the Windows v2 launch check for the Microsoft Store. The [v1 source](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1), [v2 installer](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2) and the SignPath release workflow are separate. No Microsoft Store approval or signing is implied.
+The Microsoft Store update candidate **2.2.0.0** adds optional Bongo Cat launch at Windows sign-in. The [v1 source](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1), [v2 installer](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2) and SignPath workflow remain separate. This page describes the candidate build. Check the version installed on your device before following the new steps.
 
 ## Using the packaged app
 
@@ -13,12 +13,24 @@ The app requires Windows x64 with .NET Framework 4.8, Steam and a locally instal
 - **Copy launch option** gives the same command for manual setup with Steam open. Keep any existing options and resolve conflicts first. Check the Windows app execution alias if the link is unavailable. No copy of the launcher is installed in Documents.
 - The Steam command uses the package's registered `HoverTransparencyHelper.exe` alias with `--steam %command%`. It checks only app `3419430`. A changed or unknown layout is skipped. See `Documents\BongoCatHover\store-status.txt` for the latest launch result. Press **F4** with the game focused to turn off the effect for the session.
 
+## Start Bongo Cat when you sign in
+
+**Off by default.** This feature works independently of **Steam setup**. Enabling it leaves Steam launch options unchanged.
+
+1. Disable any previous Bongo Cat startup shortcut, including one installed by the GitHub edition. Keep just one way to launch the game at sign-in.
+2. Open **Windows sign-in → Windows settings**. In **Settings → Apps → Startup**, enable Steam and make sure you can sign in to Steam. The helper leaves Steam’s own startup setting to you.
+3. Return to **Windows sign-in → Enable at sign-in** and confirm. If you previously disabled the task through Windows, enable **Hover Transparency Helper** in Startup apps and select **Refresh**. If your organization controls this setting, contact your administrator.
+
+At sign-in, Windows starts the packaged `HoverLogin.exe`. It waits until Steam has run for at least 15 seconds in your session, then checks that the game is fully installed and any update has finished. It waits up to 120 seconds in total. If the game is still unavailable, it skips this sign-in. Otherwise it checks hover transparency, backs up and applies any needed change on a compatible build, and opens the installed game. It skips duplicate launches and exits without a resident process.
+
+**Game missing after sign-in?** Select **Windows sign-in → Troubleshoot** and check `Documents\BongoCatHover\store-status.txt`. When you enable the feature in the app, it checks the compatibility settings for `BongoCat.exe`, including a read-only local WMI lookup. If Windows requires elevation (error 740), the sign-in helper stops without requesting administrator access. In Steam, browse the game files. Right-click **BongoCat.exe → Properties → Compatibility**, clear **Run this program as an administrator** and apply the change. Keep Windows User Account Control enabled. If elevation is mandatory, leave sign-in launch off.
+
 ## Restore and uninstall
 
-1. Exit Steam and Bongo Cat. Use **Steam setup → Disable checks** for every linked Steam account. Alternatively, remove only this app’s command from Bongo Cat’s Steam launch options.
+1. Select **Windows sign-in → Disable at sign-in** if enabled. Exit Steam and Bongo Cat. Use **Steam setup → Disable checks** for every linked Steam account. Alternatively, remove only this app’s command from Bongo Cat’s Steam launch options.
 2. Choose **Overview → Restore original**. The app requires an exact, verified backup. If restoration is unavailable, keep the backups and use Steam’s game file verification.
 3. Check that Bongo Cat starts from Steam without the helper. Uninstall the helper in Windows Settings. Backups and the latest log in Documents remain under your control.
-4. If you uninstalled first, remove the stale launch option in Steam before starting the game. Windows removes the registered alias during uninstall.
+4. If you uninstalled first, remove the stale launch option in Steam before starting the game. Windows removes the packaged startup task and registered alias during uninstall.
 
 ## Build and verification
 
@@ -40,7 +52,7 @@ The default unsigned preview has a placeholder identity. Do not distribute, subm
 Before building the submission package, reserve the exact product name and obtain the three public manifest fields in [Partner Center](https://partner.microsoft.com/dashboard/apps-and-games/overview). Use an external JSON file with the keys `Name`, `Publisher`, `PublisherDisplayName` and `DisplayName`. The first three values must match Product identity. The fourth is the exact reserved product name. No secrets are needed.
 
 ```powershell
-.\msix\Build.ps1 -ToolsDir $sdk -OutputDir .\dist\store -Version 2.0.0.0 -IdentityFile D:\private\identity.json
+.\msix\Build.ps1 -ToolsDir $sdk -OutputDir .\dist\store -Version 2.2.0.0 -IdentityFile D:\private\identity.json
 ```
 
 Retest the final identity and version on a clean Windows device. Check the Windows App Certification Kit report independently of the deployment job. The owner reviews [listing copy](./Store-listing.md), [privacy](./PRIVACY.md), [certification notes](./Certification.md), screenshots, rights, age ratings, markets and availability, then confirms submission in Partner Center. The Store handles distribution signing after certification. It does not sign the standalone v2 EXE.
@@ -49,7 +61,7 @@ Retest the final identity and version on a clean Windows device. Check the Windo
 
 # 微软商店版本
 
-本分支以 v2 的启动检查为基础，适配 Windows x64 的 MSIX 打包与微软商店。原有 [v1 源码](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1)、[v2 安装包](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2)和 SignPath 工作流独立保留。此处提供开发及测试资料，商店审核和签名须另行完成。
+微软商店候选更新 **2.2.0.0** 新增可选的 Windows 登录启动功能。原有 [v1 源码](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1)、[v2 安装包](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2)和 SignPath 工作流独立保留。本文介绍候选版本，使用新功能前请先核对本机安装的版本。
 
 ## 使用
 
@@ -60,12 +72,24 @@ Retest the final identity and version on a clean Windows device. Check the Windo
 - 通过**复制启动选项**可在 Steam 运行时手动设置。先保存已有选项并处理冲突。若关联不可用，请检查 Windows 应用执行别名。MSIX 不会向“文档”目录另装可执行文件。
 - Steam 使用 `HoverTransparencyHelper.exe` 注册别名和 `--steam %command%` 启动程序，仅针对应用 `3419430`。遇到无法识别的游戏结构时跳过修改。最近一次结果保存在 `Documents\BongoCatHover\store-status.txt`。选中游戏窗口并按 **F4** 可临时关闭效果。
 
+## 登录 Windows 时启动 Bongo Cat
+
+**默认关闭。** 登录启动与“Steam 设置”中的启动检查相互独立。开启登录启动不会改动 Steam 启动选项。
+
+1. 停用旧版 Bongo Cat 登录启动项，包括 GitHub 版创建的启动快捷方式。只保留一种登录时启动游戏的方式。
+2. 打开**登录启动 → Windows 设置**，在**设置 → 应用 → 启动**中自行启用 Steam，并确认能登录 Steam。工具不会替你更改 Steam 自启动设置。
+3. 返回**登录启动 → 启用登录启动**并确认。若曾在 Windows 中禁用此项，请在“启动应用”中重新启用 **Hover Transparency Helper**，回到工具后选择**刷新**。若设置由组织管理，请联系管理员。
+
+登录时，Windows 会启动包内的 `HoverLogin.exe`。它等当前会话中的 Steam 运行满 15 秒，再检查游戏是否安装完整、更新是否完成。总计最多等待 120 秒。若仍未就绪，则跳过本次登录启动。就绪后，工具会检查悬停半透明，在兼容的游戏版本上按需备份并应用设置，然后打开本机游戏。若游戏已运行，工具会跳过重复启动。处理完成后工具退出，不会常驻。
+
+**登录后没有看到猫咪？** 选择**登录启动 → 排查问题**，查看“文档”下的 `BongoCatHover\store-status.txt`。在应用内启用时，工具会检查 `BongoCat.exe` 的兼容性设置，包括通过本机 WMI 只读查询该游戏的设置。若 Windows 要求提升权限（错误 740），登录程序会停止，不会申请管理员权限。请在 Steam 中浏览游戏文件，右键打开 **BongoCat.exe → 属性 → 兼容性**，取消勾选**以管理员身份运行此程序**并应用。请保持 Windows 用户账户控制开启。若组织要求以管理员身份运行游戏，请保持登录启动关闭。
+
 ## 还原和卸载
 
-1. 退出 Steam 和游戏，在**Steam 设置 → 停用启动检查**中为每个已关联的 Steam 账户分别停用。也可在 Steam 的 Bongo Cat 启动选项里仅移除本工具对应的命令。
+1. 若已启用登录启动，请先选择**登录启动 → 停用登录启动**。退出 Steam 和游戏，在**Steam 设置 → 停用启动检查**中为每个已关联的 Steam 账户分别停用。也可在 Steam 的 Bongo Cat 启动选项里仅移除本工具对应的命令。
 2. 选择**概览 → 还原原版**。工具只接受完全匹配的已验证备份。若无法还原，请保留备份并通过 Steam 验证游戏文件。
 3. 确认不依赖本工具也能正常启动游戏，再通过 Windows 设置卸载应用。“文档”目录下的备份和最近一次启动记录由用户自行保留或删除。
-4. 若先卸载了本工具，Windows 已删除其执行别名。请先在 Steam 中移除失效的启动选项再启动游戏。
+4. 若先卸载了本工具，Windows 已删除包内登录启动任务和执行别名。请先在 Steam 中移除失效的启动选项再启动游戏。
 
 ## 构建和验证
 

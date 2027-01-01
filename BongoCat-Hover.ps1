@@ -136,7 +136,7 @@ function Install-BongoTool {
     try {
         $launcher=Join-Path $PSScriptRoot 'Launcher.cs'
         $layout=Join-Path $PSScriptRoot 'BongoCat-Layout.cs'
-        & $compiler /nologo /target:winexe /platform:x64 /optimize+ /warnaserror+ "/resource:$PSScriptRoot\LICENSE,LICENSE" "/out:$program" $launcher $layout
+        & $compiler /nologo /target:winexe /platform:x64 /codepage:65001 /optimize+ /warnaserror+ "/resource:$PSScriptRoot\LICENSE,LICENSE" "/out:$program" $launcher $layout
         if ($LASTEXITCODE -ne 0) { throw '编译启动器失败，未更改游戏配置。' }
         [IO.File]::WriteAllText($config,$apps,$utf)
         $verified=& $program --status | Out-String
@@ -170,7 +170,7 @@ switch ($Mode) {
         $history=Join-Path $base 'status.txt'
         if ([IO.File]::Exists($history)) {
             $last=[IO.File]::ReadAllText($history)
-            if ($last.Contains(' | v2 | ') -or $last.Contains(' | v2.1 | ')) { "最近一次启动记录 $($last.Trim())" }
+            if ($last.Contains(' | v2 | ') -or $last.Contains(' | v2.1 | ') -or $last.Contains(' | v2.2 | ')) { "最近一次启动记录 $($last.Trim())" }
         }
     }
     'Prepare' { Install-BongoTool; '在 Steam 游戏属性中粘贴以下整行启动选项。'; $option }

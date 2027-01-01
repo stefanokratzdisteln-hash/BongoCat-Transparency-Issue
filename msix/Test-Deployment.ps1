@@ -92,11 +92,19 @@ try {
         }
     }
 
-    $versions = '2.0.0.0','2.0.1.0'
+    # Use the previous Store source, not a relabelled version of the new package.
+    $baseline = '2222b5112e71cd4205aa230149b169b85a899680'
+    $oldSource = Join-Path $work 'previous'
+    $oldArchive = Join-Path $work 'previous.zip'
+    & git -C (Split-Path -Parent $PSScriptRoot) archive --format=zip "--output=$oldArchive" $baseline
+    if ($LASTEXITCODE) { throw 'The previous Store release is missing from the checkout.' }
+    [IO.Compression.ZipFile]::ExtractToDirectory($oldArchive,$oldSource)
+    $versions = '2.0.1.0','2.2.0.0'
     $packages = @{}
     foreach ($version in $versions) {
         $output = (New-Item -ItemType Directory -Path (Join-Path $work $version)).FullName
-        & "$PSScriptRoot\Build.ps1" -ToolsDir $tools -OutputDir $output -Version $version
+        $buildScript = if ($version -ceq $versions[0]) { "$oldSource\msix\Build.ps1" } else { "$PSScriptRoot\Build.ps1" }
+        & $buildScript -ToolsDir $tools -OutputDir $output -Version $version
         $files = @(Get-ChildItem -LiteralPath $output -File -Filter '*.msix')
         if ($files.Count -ne 1) { throw "Expected exactly one preview package for $version." }
         $packages[$version] = $files[0].FullName
@@ -109,6 +117,14 @@ try {
             if ($meta.Name -cne $identity -or $meta.Publisher -cne $publisher -or
                 $meta.Version -cne $version -or $meta.ProcessorArchitecture -cne 'x64') {
                 throw 'Refusing to install a package that is not the expected preview.'
+            }
+            $startup = $manifest.SelectSingleNode("//*[local-name()='Extension' and @Category='windows.startupTask']")
+            $loginExe = $archive.GetEntry('HoverLogin.exe')
+            if ($version -ceq $versions[0]) {
+                if ($loginExe -or $startup) { throw 'Unexpected sign-in support in the previous package.' }
+            } elseif (!$loginExe -or !$startup -or $startup.Executable -cne 'HoverLogin.exe' -or
+                      $startup.StartupTask.TaskId -cne 'HoverLogin' -or $startup.StartupTask.Enabled -cne 'false') {
+                throw 'Expected one opt-in Windows sign-in task in the new package.'
             }
         } finally { $archive.Dispose() }
     }
@@ -141,6 +157,8 @@ try {
             throw "Unexpected identity, version or status after deploying $version."
         }
         $family = $apps[0].PackageFamilyName
+        $loginInstalled = [IO.File]::Exists((Join-Path $apps[0].InstallLocation 'HoverLogin.exe'))
+        if ($loginInstalled -ne ($version -ceq $versions[1])) { throw 'Unexpected installed sign-in executable.' }
         Write-Host "PASS deployed $version as $family."
         Assert-ExecutionAlias $family
     }

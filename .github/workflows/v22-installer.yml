@@ -1,0 +1,60 @@
+name: Publish the unsigned v2.2 installer
+
+on:
+  push:
+    tags: [v2.2]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: >-
+      github.repository == 'stefanokratzdisteln-hash/BongoCat-Transparency-Issue' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
+      github.ref == 'refs/tags/v2.2' && github.event.created && !github.event.deleted
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test and verify the exact installer
+        shell: powershell
+        run: |
+          .\tests\Options.ps1
+          .\tests\SignIn.ps1
+          .\tests\Build.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unsigned-x64
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            dist/test/BongoCat-Hover-v2.2-Setup-x64.exe
+            dist/test/SHA256SUMS.txt
+            packaging/unsigned-v2.2.md
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Publish only a new v2.2 release at the reviewed main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO/commits/v2.2" --jq .sha)" = "$GITHUB_SHA"
+          gh run download "$GITHUB_RUN_ID" --name unsigned-x64
+          cd dist/test
+          setup=BongoCat-Hover-v2.2-Setup-x64.exe
+          test "$(sha256sum "$setup")" = "$(tr -d '\r' < SHA256SUMS.txt)"
+          gh release create v2.2 "$setup" SHA256SUMS.txt --verify-tag --latest \
+            --title "Bongo Cat Hover v2.2 · Optional Windows sign-in" \
+            --notes-file ../../packaging/unsigned-v2.2.md

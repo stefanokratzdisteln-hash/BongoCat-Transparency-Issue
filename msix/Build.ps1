@@ -4,7 +4,7 @@
 param(
     [Parameter(Mandatory)][string]$ToolsDir,
     [Parameter(Mandatory)][string]$OutputDir,
-    [ValidatePattern('^[1-9]\d{0,4}\.\d{1,5}\.\d{1,5}\.0$')][string]$Version='2.0.0.0',
+    [ValidatePattern('^[1-9]\d{0,4}\.\d{1,5}\.\d{1,5}\.0$')][string]$Version='2.2.0.0',
     [string]$IdentityFile
 )
 $ErrorActionPreference='Stop'
@@ -37,6 +37,8 @@ if ($IdentityFile) {
     $outType='Store'
 }
 $app='HoverTransparencyHelper'
+$startup=$pkg.SelectSingleNode(".//*[local-name()='StartupTask']")
+$startup.DisplayName=$pkg.Properties.DisplayName
 $target=Join-Path $dst "$app-$outType-$Version-x64.msix"
 if (Test-Path -LiteralPath $target) { throw 'Use a new output folder or increment the version.' }
 $workDir=[IO.Directory]::CreateDirectory((Join-Path $dst ('build-'+[guid]::NewGuid().ToString('N')))).FullName
@@ -61,12 +63,21 @@ internal static class StoreIdentity {
 "@
 [IO.File]::WriteAllText("$workDir\Identity.cs",$metadata)
 Copy-Item -LiteralPath "$repo\LICENSE" -Destination "$stage\LICENSE.txt"
-$opts=@('/nologo','/target:winexe','/platform:x64','/codepage:65001','/optimize+','/warnaserror+','/define:MSIX',
-    '/reference:System.Drawing.dll','/reference:System.Windows.Forms.dll',
-    "/win32icon:$marketing\Hover.ico","/resource:$marketing\Hover.ico,Hover.ico","/win32manifest:$workDir\Desktop.manifest","/out:$stage\$app.exe")
-& $csc @opts "$workDir\Identity.cs" "$repo\Launcher.cs" "$repo\BongoCat-Layout.cs" "$repo\packaging\SetupEngine.cs" `
-    "$repo\packaging\SteamOptions.cs" "$PSScriptRoot\StoreEngine.cs" "$PSScriptRoot\StoreWindow.cs"
+$metadataDir=Join-Path $env:WINDIR 'System32\WinMetadata'
+$opts=@('/nologo','/target:winexe','/platform:x64','/codepage:65001','/optimize+','/warnaserror+',
+    '/reference:System.Drawing.dll','/reference:System.Windows.Forms.dll','/reference:System.Management.dll',
+    '/reference:System.Runtime.dll',"/reference:$metadataDir\Windows.Foundation.winmd",
+    "/reference:$metadataDir\Windows.ApplicationModel.winmd",
+    "/win32icon:$marketing\Hover.ico","/resource:$marketing\Hover.ico,Hover.ico")
+$sources=@("$workDir\Identity.cs","$repo\Launcher.cs","$repo\LoginCompatibility.cs","$repo\BongoCat-Layout.cs",
+    "$repo\packaging\SetupEngine.cs","$repo\packaging\SteamOptions.cs","$PSScriptRoot\StoreEngine.cs","$PSScriptRoot\StoreWindow.cs")
+& $csc @opts '/define:MSIX' "/win32manifest:$workDir\Desktop.manifest" "/out:$stage\$app.exe" @sources
 if ($LASTEXITCODE) {throw 'Desktop build failed.'}
+# A startupTask activates a packaged EXE without custom arguments. Keep the UI and alias separate.
+$desktop.assembly.assemblyIdentity.name='HoverLogin'
+$desktop.Save("$workDir\Login.manifest")
+& $csc @opts '/define:MSIX,LOGIN_ONLY' "/win32manifest:$workDir\Login.manifest" "/out:$stage\HoverLogin.exe" @sources
+if ($LASTEXITCODE) {throw 'Sign-in launch build failed.'}
 $pri="$sdk\makepri.exe"
 $config="$workDir\pri.xml"
 & $pri createconfig /cf $config /dq en-US /pv 10.0.0 /o | Out-Null
@@ -85,7 +96,7 @@ $verify="$workDir\unpacked"
 if ($LASTEXITCODE) {throw 'MakeAppx unpack failed.'}
 foreach ($file in (Get-ChildItem $stage -Recurse -File)) {
     $rel=$file.FullName.Substring($stage.Length+1)
-    if ($rel -notmatch '^(AppxManifest\.xml|resources\.pri|LICENSE\.txt|HoverTransparencyHelper\.exe|Assets\\[A-Za-z0-9.-]+\.png)$') {
+    if ($rel -notmatch '^(AppxManifest\.xml|resources\.pri|LICENSE\.txt|HoverTransparencyHelper\.exe|HoverLogin\.exe|Assets\\[A-Za-z0-9.-]+\.png)$') {
         throw "Unexpected file $rel."
     }
     if ($rel -eq 'AppxManifest.xml') {continue}
@@ -94,10 +105,16 @@ foreach ($file in (Get-ChildItem $stage -Recurse -File)) {
     }
 }
 $test=([xml][IO.File]::ReadAllText("$verify\AppxManifest.xml")).Package
+$alias=$test.SelectSingleNode(".//*[local-name()='ExecutionAlias']")
+$tasks=$test.SelectNodes(".//*[local-name()='Extension' and @Category='windows.startupTask']")
+$login=$test.SelectSingleNode(".//*[local-name()='StartupTask']")
 if ($test.Identity.Name -cne $pkg.Identity.Name -or $test.Identity.Publisher -cne $pkg.Identity.Publisher -or
     $test.Identity.Version -cne $Version -or $test.Properties.DisplayName -cne $pkg.Properties.DisplayName -or
     $test.Properties.PublisherDisplayName -cne $pkg.Properties.PublisherDisplayName -or
-    $test.Applications.Application.Extensions.Extension.AppExecutionAlias.ExecutionAlias.Alias -cne "$app.exe") {
+    $alias.Alias -cne "$app.exe" -or $tasks.Count -ne 1 -or $tasks[0].Executable -cne 'HoverLogin.exe' -or
+    $tasks[0].EntryPoint -cne 'Windows.FullTrustApplication' -or $login.TaskId -cne 'HoverLogin' -or
+    $login.Enabled -cne 'false' -or $login.DisplayName -cne $pkg.Properties.DisplayName -or
+    ![IO.File]::Exists("$verify\HoverLogin.exe")) {
     throw 'Packaged metadata mismatch.'
 }
 [IO.File]::Move($partial,$target)

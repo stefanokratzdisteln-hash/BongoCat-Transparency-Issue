@@ -1,6 +1,10 @@
-# Signing Bongo Cat Hover v2.1
+# Signing Bongo Cat Hover v2.2
 
-[English](#signing-bongo-cat-hover-v21) · [简体中文](#签署-bongo-cat-hover-v21)
+[English](#signing-bongo-cat-hover-v22) · [简体中文](#签署-bongo-cat-hover-v22)
+
+The signed workflow is reserved for the separate `v2.2-signed` tag. Approval and both signatures are required.
+
+签名工作流仅用于独立的 `v2.2-signed` 标签，必须先获批并通过双签名验证。
 
 **Before approval**, keep the repository variable `SIGNPATH_APPROVED` set to `false`. Pushes to `main`, pull requests and manual `test` runs use Windows runners without signing credentials. They never publish binaries. Follow the [Code signing policy](../../CODE_SIGNING.md) and [Foundation terms](https://signpath.org/terms).
 
@@ -20,16 +24,16 @@
 
 ## Sign and publish
 
-1. Review the latest commit and its tests. From [Windows build and signed release](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/actions/workflows/windows.yml), the repository owner selects **Run workflow → main → sign-and-publish-v2.1**.
+1. Review the latest commit and its tests. From [Windows build and signed release](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/actions/workflows/windows.yml), the repository owner selects **Run workflow → main → sign-and-publish-v2.2**.
 2. Check the repository, commit, build and file for each request in SignPath. Approve the launcher first. The workflow verifies the signature, embeds the exact file and submits the installer for separate approval. Each request waits up to 60 minutes.
-3. Two jobs check the SignPath Foundation publisher, trusted timestamped Windows signatures, product name, version `2.1.0.0` and the exact embedded launcher bytes. The publication job checks the uploaded installer and `SHA256SUMS.txt` against their GitHub asset digests before creating the new tag and publishing. v1 and v2 are preserved.
+3. Two jobs check the SignPath Foundation publisher, trusted timestamped Windows signatures, product name, version `2.2.0.0` and the exact embedded launcher bytes. The publication job checks the uploaded installer and `SHA256SUMS.txt` against their GitHub asset digests before creating the new tag and publishing. v1 and v2 are preserved.
 4. Verify the public download and both hashes in the release notes. Set `SIGNPATH_APPROVED` back to `false`. Update both project home pages and the policy to reflect the confirmed release.
 
 If a job fails, inspect the log, pending signing requests, drafts and tags. Resolve the cause before retrying. Never bypass the verification step, substitute a test signature or move an existing release tag.
 
 ---
 
-# 签署 Bongo Cat Hover v2.1
+# 签署 Bongo Cat Hover v2.2
 
 **获批前**，保持仓库变量 `SIGNPATH_APPROVED` 为 `false`。向 `main` 推送、创建拉取请求或手动运行 `test` 只会在 Windows 上构建和测试，不使用签名凭据，也不发布文件。请遵守[代码签名政策](../../CODE_SIGNING.md)和[基金会条款](https://signpath.org/terms)。
 
@@ -49,9 +53,9 @@ If a job fails, inspect the log, pending signing requests, drafts and tags. Reso
 
 ## 签名与发布
 
-1. 检查最新提交和测试结果。仓库所有者在[工作流页面](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/actions/workflows/windows.yml)选择 **Run workflow → main → sign-and-publish-v2.1**。
+1. 检查最新提交和测试结果。仓库所有者在[工作流页面](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/actions/workflows/windows.yml)选择 **Run workflow → main → sign-and-publish-v2.2**。
 2. 逐项核对 SignPath 请求中的仓库、提交、构建和文件。先审批启动器。工作流验证签名，将同一个文件嵌入安装包，然后单独提交安装包供审批。每次最多等待 60 分钟。
-3. 签名与发布两个作业都会检查发布者 SignPath Foundation、带时间戳且可信的 Windows 签名、产品名、版本 `2.1.0.0` 以及内嵌启动器的完整内容。发布作业还会核对 GitHub 上安装包和 `SHA256SUMS.txt` 的摘要，然后创建新标签并发布。原 v1 和 v2 均保留。
+3. 签名与发布两个作业都会检查发布者 SignPath Foundation、带时间戳且可信的 Windows 签名、产品名、版本 `2.2.0.0` 以及内嵌启动器的完整内容。发布作业还会核对 GitHub 上安装包和 `SHA256SUMS.txt` 的摘要，然后创建新标签并发布。原 v1 和 v2 均保留。
 4. 核实公开下载和发布说明中的两项校验值。将 `SIGNPATH_APPROVED` 改回 `false`，并同步更新双语项目首页和签名政策。
 
 作业失败时，请核查日志、待审批的签名请求、草稿和标签。解决原因后再重试。请勿跳过验证、使用测试签名替代正式签名或移动已有发布标签。

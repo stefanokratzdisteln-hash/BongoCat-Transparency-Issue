@@ -4,19 +4,21 @@
 
 ### Short description
 
-Requires Steam and Bongo Cat. Keep hover transparency on across launches, with local backups and a restore option.
+Keep Bongo Cat translucent on hover and optionally start it at Windows sign-in. Requires Steam and Bongo Cat.
 
 ### Description
 
 Requires the Steam desktop client and a separately installed Windows copy of Bongo Cat. Install the game in a local Steam library and run it once. Windows in S mode is not supported.
 
-Want the cat to fade when your pointer moves over it? Check the current setting, then choose Check and play. The helper backs up the original scene before making changes, enables the hover default and its checkmark, and starts the game through Steam.
+Choose Check and play to make the cat fade when your pointer moves over it. The helper backs up the original scene before making changes and starts the game through Steam.
 
-To keep using the Steam library or your usual Steam shortcut, turn on launch checks in Steam setup. The helper checks once before each launch and exits. After a game update it reapplies the setting only if it recognizes the file layout. It leaves unknown layouts unchanged.
+For checks on every Steam launch, turn on Enable checks in Steam setup. After updates, the helper reapplies the setting only when it recognizes the game files.
 
-You control the changes. The helper edits two local values in BongoCat_Data\level0. Optional automatic setup changes only Bongo Cat's Steam launch option for the selected account. Existing unrelated launch options are preserved. The helper needs write access to the local game data folder. It does not include the game, collect telemetry or run a background service.
+Want the cat to appear when you sign in? Set Steam to start with Windows, disable older Bongo Cat startup shortcuts, then choose Windows sign-in → Enable at sign-in. This option is off by default. After Steam has run for 15 seconds, the helper checks that the game is fully installed and up to date. It waits up to 120 seconds in total and skips this sign-in if the game is still unavailable.
 
-If you cannot click the cat, focus the game and press F4. Before uninstalling, disable launch checks for each linked Steam account and choose Restore original. Keep your backups until you have confirmed the result.
+The helper needs write access to two local settings in BongoCat_Data\level0. Steam setup changes only Bongo Cat’s launch option for the selected account. The sign-in check reads local compatibility settings and never requests administrator access. For error 740, open BongoCat.exe → Properties → Compatibility and clear “Run this program as an administrator”.
+
+The helper exits after launch and collects no telemetry. Focus the game and press F4 if you cannot click the cat. Before uninstalling, disable sign-in launch and Steam checks for each linked account, then choose Restore original.
 
 Independent utility. Not affiliated with or endorsed by Valve or the game developer. Compatibility with future game versions is not guaranteed.
 
@@ -24,6 +26,7 @@ Independent utility. Not affiliated with or endorsed by Valve or the game develo
 
 - See whether the local hover setting is enabled.
 - Check once and play through Steam, or enable checks on every Steam launch.
+- Optionally launch Bongo Cat when you sign in to Windows.
 - Restore the original only when a matching backup can be verified.
 - Switch between English and Simplified Chinese.
 
@@ -34,25 +37,27 @@ Independent utility. Not affiliated with or endorsed by Valve or the game develo
 
 ### Release notes
 
-First Microsoft Store edition. Includes an optional Steam launch check, local backups and restoration.
+2.2.0.0 adds optional launch at Windows sign-in, waits for Steam and game updates, and explains how to resolve error 740. The new option is off by default.
 
 ## 简体中文（中国）
 
 ### 简短描述
 
-需已安装 Steam 和 Bongo Cat。让悬停半透明在重启后继续生效，支持本地备份与还原。
+让鼠标悬停时猫咪自动变淡，还可选择登录 Windows 后启动游戏。需已安装 Steam 和 Bongo Cat。
 
 ### 应用描述
 
 需要 Steam 桌面客户端及单独安装的 Windows 版 Bongo Cat。请在本机 Steam 游戏库中安装游戏，并至少运行一次。不支持处于 S 模式的 Windows。
 
-希望鼠标移到猫咪上时，猫咪自动变淡？查看当前设置，选择“检查并启动”。工具在修改前备份原始场景，开启悬停半透明及对应的勾选标记，然后通过 Steam 启动游戏。
+选择“检查并启动”，让鼠标移到猫咪上时猫咪自动变淡。工具会在修改前备份原始场景，然后通过 Steam 启动游戏。
 
-也可以在“Steam 设置”中启用启动检查，继续使用 Steam 库或原有的 Steam 快捷方式。工具每次启动前检查一次，随后退出。游戏更新后，仅在识别出兼容文件结构时重新应用设置。无法识别时保留原文件。
+如果希望每次从 Steam 启动前都检查，请选择“Steam 设置 → 启用启动检查”。游戏更新后，工具只在确认文件结构兼容时重新应用设置。
 
-所有修改均由你选择。工具会更改本地 BongoCat_Data\level0 中的两个值。可选的自动设置仅修改对应账户中 Bongo Cat 的 Steam 启动选项，保留已有的其他参数。工具需要本地游戏数据目录的写入权限，不含游戏本体，不收集遥测数据，也不运行后台服务。
+想让猫咪在登录 Windows 后自动出现？请先自行设置 Steam 随 Windows 启动，停用旧版 Bongo Cat 启动快捷方式，再选择“登录启动 → 启用登录启动”。此功能默认关闭。Steam 运行满 15 秒后，工具会检查游戏是否安装完整、更新是否完成。总计最多等待 120 秒，仍未就绪则跳过本次启动。
 
-若无法点击猫咪，请选中游戏窗口并按 F4。卸载本工具前，请为每个已关联的 Steam 账户停用启动检查，再选择“还原原版”。确认还原成功前请保留备份。
+工具需要写入本机 BongoCat_Data\level0 中的两项设置。“Steam 设置”仅修改所选账户中 Bongo Cat 的启动选项。登录启动功能只读检查游戏的兼容性设置，不申请管理员权限。遇到错误 740，请在 BongoCat.exe → 属性 → 兼容性中取消勾选“以管理员身份运行此程序”。
+
+工具在启动游戏后退出，不收集遥测数据。若无法点击猫咪，请选中游戏窗口并按 F4。卸载前，请停用登录启动，并为每个关联的 Steam 账户停用启动检查，再选择“还原原版”。
 
 本工具由第三方独立开发，与 Valve 和游戏开发者无关联，也未获得其背书。后续游戏版本可能需要重新适配。
 
@@ -60,6 +65,7 @@ First Microsoft Store edition. Includes an optional Steam launch check, local ba
 
 - 查看本地悬停半透明的开启状态。
 - 按需检查并通过 Steam 启动，或选择每次从 Steam 启动前检查。
+- 可选择登录 Windows 后自动启动 Bongo Cat。
 - 仅在备份与待还原内容匹配时恢复原版。
 - 支持简体中文和英文切换。
 
@@ -70,4 +76,4 @@ First Microsoft Store edition. Includes an optional Steam launch check, local ba
 
 ### 版本说明
 
-首次推出微软商店版，提供可选的 Steam 启动检查、本地备份与还原功能。
+2.2.0.0 新增可选的 Windows 登录启动功能，会等待 Steam 启动和游戏更新，并提供错误 740 的处理指引。新功能默认关闭。

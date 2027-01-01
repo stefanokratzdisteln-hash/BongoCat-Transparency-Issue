@@ -7,7 +7,7 @@ $repo = Split-Path $PSScriptRoot -Parent
 $build = Join-Path $repo 'packaging\Build.ps1'
 $verify = Join-Path $repo 'packaging\Verify.ps1'
 $launcher = Join-Path $OutputDir 'BongoCatHover.exe'
-$setup = Join-Path $OutputDir 'BongoCat-Hover-v2.1-Setup-x64.exe'
+$setup = Join-Path $OutputDir 'BongoCat-Hover-v2.2-Setup-x64.exe'
 & $build -OutputDir $OutputDir
 & $verify -Launcher $launcher -Setup $setup -Unsigned
 foreach ($kind in 'launcher','installer') {

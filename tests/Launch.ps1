@@ -41,23 +41,24 @@ function Set-TestBuild([int]$Id=27626659,[int]$State=4,[int]$Target=$Id) {
 "@
     [IO.File]::WriteAllText("$apps\appmanifest_3419430.acf",$acf)
 }
-function Invoke-Launcher([string]$Arguments,[switch]$ExpectError) {
+function Invoke-Launcher([string]$Arguments,[switch]$ExpectError,[int]$ExpectedCode=-1) {
     $info = [Diagnostics.ProcessStartInfo]::new($launcher,$Arguments)
     $info.WorkingDirectory = $box
     $info.CreateNoWindow = $true
     $info.UseShellExecute = $false
-    $info.RedirectStandardOutput = !$Arguments.StartsWith('--steam')
+    $info.RedirectStandardOutput = !$Arguments.StartsWith('--steam') -and $Arguments -ne '--login'
     $p = [Diagnostics.Process]::Start($info)
     try {
         Assert-Test ($p.WaitForExit(6000)) "Launcher did not exit promptly ($Arguments)"
         $out = if ($info.RedirectStandardOutput) { $p.StandardOutput.ReadToEnd() }
         Assert-Test (($p.ExitCode -ne 0) -eq $ExpectError.IsPresent) "Exit $($p.ExitCode) for $Arguments $out"
+        if ($ExpectedCode -ge 0) { Assert-Test ($p.ExitCode -eq $ExpectedCode) "Expected $ExpectedCode, got $($p.ExitCode)" }
     } finally { $p.Dispose() }
 }
 function Assert-Scene([string]$Expected) {
     Assert-Test ((Measure-Bytes ([IO.File]::ReadAllBytes($scene))) -eq $Expected) 'Unexpected scene contents'
 }
-function Test-Launch([string]$Expected,[string]$Outcome='repaired') {
+function Test-Launch([string]$Expected,[string]$Outcome='repaired',[switch]$Login) {
     $probe = "$game\probe.txt"
     $release = "$game\release"
     $child = $null
@@ -65,7 +66,8 @@ function Test-Launch([string]$Expected,[string]$Outcome='repaired') {
     [IO.File]::Delete($release)
     [IO.File]::Delete("$box\status.txt")
     try {
-        Invoke-Launcher ('--steam "' + $exe + '" -sample "two words" "" "a\"b" "C:\space here\\" "猫 & 100%"')
+        if ($Login) { Invoke-Launcher '--login' }
+        else { Invoke-Launcher ('--steam "' + $exe + '" -sample "two words" "" "a\"b" "C:\space here\\" "猫 & 100%"') }
         $until = [DateTime]::UtcNow.AddSeconds(5)
         while (![IO.File]::Exists($probe) -and [DateTime]::UtcNow -lt $until) { Start-Sleep -Milliseconds 50 }
         $rows = [IO.File]::ReadAllLines($probe)
@@ -73,7 +75,8 @@ function Test-Launch([string]$Expected,[string]$Outcome='repaired') {
         Assert-Test (!$child.HasExited) 'Launcher stayed resident for the lifetime of the game'
         Assert-Test ($rows[1] -eq $game -and $rows[2] -eq $Expected) 'Wrong working directory or pre-launch scene'
         $want = @('-sample','two words','','a"b','C:\space here\','猫 & 100%')
-        Assert-Test (($rows[3..($rows.Length-1)] -join '|') -ceq ($want -join '|')) 'Arguments changed'
+        if ($Login) { Assert-Test ($rows.Length -eq 3) 'Unexpected login arguments' }
+        else { Assert-Test (($rows[3..($rows.Length-1)] -join '|') -ceq ($want -join '|')) 'Arguments changed' }
         $log = [IO.File]::ReadAllText("$box\status.txt")
         Assert-Test ($log.Contains($Outcome) -and $log.Contains('launched')) 'Unexpected launch status'
         Assert-Scene $Expected
@@ -169,6 +172,31 @@ class Probe {
     Assert-Scene $off
     [IO.File]::Delete("$box\simulated-running.flag")
     'PASS pending build, update in progress and simulated running-game guards'
+
+    Invoke-Launcher '--login' -ExpectError -ExpectedCode 4
+    Invoke-Launcher '--login other.exe' -ExpectError -ExpectedCode 2
+    Assert-Scene $off
+    [IO.File]::WriteAllText("$box\simulated-steam.flag",'test')
+    Set-TestBuild 27626660 1024 27626661
+    Invoke-Launcher '--login' -ExpectError -ExpectedCode 4
+    Assert-Scene $off
+    Set-TestBuild 27626660
+    [IO.File]::WriteAllText("$box\simulated-running.flag",'test')
+    Invoke-Launcher '--login'
+    Assert-Scene $off
+    [IO.File]::Delete("$box\simulated-running.flag")
+    Test-Launch $on -Login
+    Test-Launch $on 'unchanged' -Login
+    'PASS login waits for Steam, pending update, duplicate, repair and quick exit'
+
+    [IO.File]::WriteAllText("$box\simulated-740.flag",'test')
+    [IO.File]::Delete("$game\probe.txt")
+    Invoke-Launcher '--login' -ExpectError -ExpectedCode 740
+    Assert-Test ([IO.File]::ReadAllText("$box\status.txt").Contains('ERROR 740') -and ![IO.File]::Exists("$game\probe.txt")) 'Login elevation retry'
+    Invoke-Launcher ('--steam "' + $exe + '"') -ExpectError -ExpectedCode 740
+    Assert-Test ([IO.File]::ReadAllText("$box\status.txt").Contains('ERROR 740') -and ![IO.File]::Exists("$game\probe.txt")) 'Elevation fallback or missing 740 status'
+    [IO.File]::Delete("$box\simulated-740.flag")
+    'PASS no shell retry on elevation request'
 
     $unknown = [byte[]]$stock.Clone()
     $unknown[$offsets[1]] = 1

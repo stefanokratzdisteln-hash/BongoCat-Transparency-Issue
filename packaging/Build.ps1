@@ -12,7 +12,7 @@ $csc=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $tmp=Join-Path ([IO.Path]::GetTempPath()) ('hover-'+[guid]::NewGuid().ToString('N'))
 $null=[IO.Directory]::CreateDirectory($tmp)
 $out=[IO.Directory]::CreateDirectory($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir)).FullName
-$asset='BongoCat-Hover-v2.1-Setup-x64.exe'
+$asset='BongoCat-Hover-v2.2-Setup-x64.exe'
 $icon=Join-Path $tmp 'Hover.ico'
 $launcher=Join-Path $tmp 'BongoCatHover.exe'
 $setup=Join-Path $tmp $asset
@@ -66,7 +66,7 @@ try {
     }
     New-SetupIcon
     $opts+=@("/out:$setup","/win32icon:$icon","/win32manifest:$PSScriptRoot\Setup.manifest","/resource:$launcher,BongoCatHover.exe")
-    & $csc @opts "$PSScriptRoot\Setup.cs" "$PSScriptRoot\SetupEngine.cs" "$PSScriptRoot\SteamOptions.cs"
+    & $csc @opts "$PSScriptRoot\Setup.cs" "$PSScriptRoot\SetupEngine.cs" "$PSScriptRoot\SteamOptions.cs" "$repo\LoginCompatibility.cs"
     if ($LASTEXITCODE) { throw 'Setup build failed.' }
     $target=Join-Path $out $asset
     [IO.File]::WriteAllBytes($target,[IO.File]::ReadAllBytes($setup))

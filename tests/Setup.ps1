@@ -18,12 +18,12 @@ try {
     }
     $launcher = "$box\payload.exe"
     $tests = "$box\SetupTests.exe"
-    & $csc /nologo /target:winexe /define:TESTING /reference:System.Windows.Forms.dll "/out:$launcher" `
-        "$repo\Launcher.cs" "$repo\BongoCat-Layout.cs"
+    & $csc /nologo /codepage:65001 /target:winexe /define:TESTING /reference:System.Windows.Forms.dll /reference:System.Management.dll "/out:$launcher" `
+        "$repo\Launcher.cs" "$repo\BongoCat-Layout.cs" "$repo\LoginCompatibility.cs"
     if ($LASTEXITCODE) { throw 'Test launcher compilation failed.' }
-    & $csc /nologo /target:exe /define:SETUP_TEST /main:SetupTests /reference:Microsoft.CSharp.dll `
+    & $csc /nologo /codepage:65001 /target:exe /define:SETUP_TEST /main:SetupTests /reference:Microsoft.CSharp.dll /reference:System.Management.dll `
         "/resource:$launcher,BongoCatHover.exe" "/out:$tests" "$repo\packaging\SetupEngine.cs" `
-        "$repo\packaging\SteamOptions.cs" "$repo\BongoCat-Layout.cs" "$PSScriptRoot\SetupTests.cs"
+        "$repo\packaging\SteamOptions.cs" "$repo\BongoCat-Layout.cs" "$repo\LoginCompatibility.cs" "$PSScriptRoot\SetupTests.cs"
     if ($LASTEXITCODE) { throw 'Setup test compilation failed.' }
     & $tests
     if ($LASTEXITCODE) { throw 'Setup integration tests failed.' }

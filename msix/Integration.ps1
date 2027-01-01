@@ -25,12 +25,15 @@ try {
     $homeDir = [IO.Directory]::CreateDirectory("$box\Docs\BongoCatHover").FullName
     $exe = Join-Path $homeDir 'Integration.exe'
     $sources = @(
-        "$repo\Launcher.cs", "$repo\BongoCat-Layout.cs",
+        "$repo\Launcher.cs", "$repo\LoginCompatibility.cs", "$repo\BongoCat-Layout.cs",
         "$repo\packaging\SetupEngine.cs", "$repo\packaging\SteamOptions.cs",
         "$PSScriptRoot\StoreEngine.cs", "$PSScriptRoot\StoreWindow.cs", "$PSScriptRoot\Integration.cs"
     )
     & $csc /nologo /target:exe /platform:x64 /codepage:65001 /main:Integration `
         '/define:MSIX,TESTING,SETUP_TEST' /reference:System.Drawing.dll /reference:System.Windows.Forms.dll `
+        /reference:System.Runtime.dll /reference:System.Management.dll `
+        "/reference:$env:WINDIR\System32\WinMetadata\Windows.Foundation.winmd" `
+        "/reference:$env:WINDIR\System32\WinMetadata\Windows.ApplicationModel.winmd" `
         "/out:$exe" @sources
     if ($LASTEXITCODE) { throw 'MSIX integration harness compilation failed.' }
     & $exe $box
