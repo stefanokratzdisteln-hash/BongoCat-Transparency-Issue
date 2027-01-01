@@ -17,6 +17,29 @@
 
 v2.2 (`2.2.0.0`) is now available on the Microsoft Store for Windows x64. The Store signs the package and delivers updates. You’ll need Steam and Bongo Cat installed separately.
 
+### Hover preview
+
+<table align="center">
+  <tr>
+    <th align="center">Pointer away</th>
+    <th align="center">Pointer over the cat</th>
+    <th align="center">In-game settings</th>
+  </tr>
+  <tr>
+    <td align="center" valign="middle">
+      <a href="https://raw.githubusercontent.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/8b621f8e2df64d83c48c12d0de85b29ce9cad47d/docs/screenshots/bongo-cat-normal.png"><img src="https://raw.githubusercontent.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/35fdc8b04cc31b346ad7ce2f6368bd4c0af0e202/docs/screenshots/preview/bongo-cat-normal.png" width="197" alt="Bongo Cat and the drums are fully visible"></a>
+    </td>
+    <td align="center" valign="middle">
+      <a href="https://raw.githubusercontent.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/8b621f8e2df64d83c48c12d0de85b29ce9cad47d/docs/screenshots/bongo-cat-hover.png"><img src="https://raw.githubusercontent.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/35fdc8b04cc31b346ad7ce2f6368bd4c0af0e202/docs/screenshots/preview/bongo-cat-hover.png" width="219" alt="The cat and drums fade while the emote menu stays visible"></a>
+    </td>
+    <td align="center" valign="middle">
+      <a href="https://raw.githubusercontent.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/8b621f8e2df64d83c48c12d0de85b29ce9cad47d/docs/screenshots/bongo-cat-settings.png"><img src="https://raw.githubusercontent.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/8b621f8e2df64d83c48c12d0de85b29ce9cad47d/docs/screenshots/bongo-cat-settings.png" width="190" alt="Translucent On Hover is checked in Bongo Cat’s Interaction settings"></a>
+    </td>
+  </tr>
+</table>
+
+In Bongo Cat, open **Settings → Interaction** to check that **Translucent On Hover** is enabled. The **1s** timeout shown here is an example. Select any image to see the original screenshot.
+
 ### Start Bongo Cat at Windows sign-in
 
 Automatic launch is **off by default**. To use it, set Steam to start with Windows and disable any older Bongo Cat startup entry. Enable it in only one edition.
@@ -37,6 +60,29 @@ At sign-in, the helper waits up to two minutes for Steam to start and game updat
 **[从微软商店安装 Hover Transparency Helper v2.2](https://apps.microsoft.com/detail/9N4TP2MHV8LW)（推荐）**
 
 v2.2（`2.2.0.0`）已正式上架微软商店，适用于 Windows x64。商店负责签名和提供更新。请另行安装 Steam 和 Bongo Cat。
+
+### 悬停效果预览
+
+<table align="center">
+  <tr>
+    <th align="center">鼠标移开</th>
+    <th align="center">鼠标悬停</th>
+    <th align="center">游戏内设置</th>
+  </tr>
+  <tr>
+    <td align="center" valign="middle">
+      <a href="https://raw.githubusercontent.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/8b621f8e2df64d83c48c12d0de85b29ce9cad47d/docs/screenshots/bongo-cat-normal.png"><img src="https://raw.githubusercontent.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/35fdc8b04cc31b346ad7ce2f6368bd4c0af0e202/docs/screenshots/preview/bongo-cat-normal.png" width="197" alt="猫咪和鼓正常显示，完全不透明"></a>
+    </td>
+    <td align="center" valign="middle">
+      <a href="https://raw.githubusercontent.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/8b621f8e2df64d83c48c12d0de85b29ce9cad47d/docs/screenshots/bongo-cat-hover.png"><img src="https://raw.githubusercontent.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/35fdc8b04cc31b346ad7ce2f6368bd4c0af0e202/docs/screenshots/preview/bongo-cat-hover.png" width="219" alt="猫咪和鼓变为半透明，表情菜单仍清晰可见"></a>
+    </td>
+    <td align="center" valign="middle">
+      <a href="https://raw.githubusercontent.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/8b621f8e2df64d83c48c12d0de85b29ce9cad47d/docs/screenshots/bongo-cat-settings.png"><img src="https://raw.githubusercontent.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/8b621f8e2df64d83c48c12d0de85b29ce9cad47d/docs/screenshots/bongo-cat-settings.png" width="190" alt="Bongo Cat 的交互设置中已勾选鼠标悬停时半透明"></a>
+    </td>
+  </tr>
+</table>
+
+在 Bongo Cat 中打开 **设置 → 交互设置**，确认已勾选 **鼠标悬停时半透明**。图中的 **1 秒**超时时间仅为示例。点击任意预览图可查看完整原图。
 
 ### 登录 Windows 后自动启动 Bongo Cat
 
