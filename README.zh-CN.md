@@ -4,6 +4,13 @@
 
 # Bongo Cat Hover
 
+<a href="https://apps.microsoft.com/detail/9N4TP2MHV8LW">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/zh-cn%20light.svg">
+    <img src="https://get.microsoft.com/images/zh-cn%20dark.svg" alt="从微软商店获取 Hover Transparency Helper" width="161" height="44">
+  </picture>
+</a>
+
 让 Windows Steam 版 Bongo Cat（应用编号 `3419430`）默认开启**鼠标悬停时半透明**。把鼠标移到猫咪上，猫咪会变淡，移开后恢复。
 
 **[从微软商店安装 Hover Transparency Helper](https://apps.microsoft.com/detail/9N4TP2MHV8LW)（推荐）**

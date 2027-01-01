@@ -4,6 +4,13 @@
 
 # Bongo Cat Hover
 
+<a href="https://apps.microsoft.com/detail/9N4TP2MHV8LW">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/en-us%20light.svg">
+    <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get Hover Transparency Helper from the Microsoft Store" width="161" height="44">
+  </picture>
+</a>
+
 Make **Translucent on Hover** the default in Bongo Cat for Windows on Steam (App ID `3419430`). Move the pointer over the cat to fade it, then move away to bring it back.
 
 **[Install Hover Transparency Helper from the Microsoft Store](https://apps.microsoft.com/detail/9N4TP2MHV8LW) (recommended)**
