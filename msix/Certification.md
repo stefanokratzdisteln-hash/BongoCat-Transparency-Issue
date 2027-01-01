@@ -4,22 +4,22 @@
 
 ## Notes for certification
 
-Hover Transparency Helper is an independent, offline Win32 desktop utility. It requires no helper account, payment, subscription, or background service. Its game-specific functionality requires the Windows Steam client and a separate local installation of Bongo Cat (Steam App ID 3419430). No Steam account credentials are requested or bundled. No game code or game assets are distributed.
+Hover Transparency Helper 2.2.0.0 is a Windows x64 desktop utility. It requires no helper account, payment or service. It includes no game code or assets.
 
-1. Launch the app without Steam. The Overview page explains that the game is unavailable. Select Check details, Help or the language button. Reading status makes no changes.
-2. With Steam and a compatible local copy of Bongo Cat installed, run the game once, then close it. The app needs write access to that game data folder. Refresh Overview. The UI displays the Steam build number and current state. A known compatible game build is 27626659.
-3. Choose Check and play and review the confirmation. This checks the Unity scene layout and, if needed, saves the original under Documents\BongoCatHover\Backups before changing the two hover values in BongoCat_Data\level0. Steam starts Bongo Cat. Hover the pointer over the cat and move it away. Press F4 while focused if needed.
-4. To test the optional launch integration, exit the game and Steam. Select Steam setup, Enable checks and confirm. If there are multiple ambiguous accounts, use Copy launch option and paste it into Bongo Cat's Steam properties instead. Do not overwrite unrelated launch options. Start the game through Steam. The packaged helper validates the game path, checks once and exits. A layout it cannot identify is left unchanged. The helper does not update itself.
-5. Windows sign-in is independent of Steam setup and off by default. Disable any older Bongo Cat startup shortcut. Use Windows sign-in → Windows settings to enable Steam in Startup apps yourself. Ensure Steam can sign in. Return to the helper, select Enable at sign-in and confirm. If Windows has disabled the task, change Hover Transparency Helper in Startup apps and select Refresh. The app respects user and policy restrictions.
-6. Sign out of Windows and sign back in on the test device. Windows starts HoverLogin.exe. After Steam has run for at least 15 seconds in this session, the helper checks for a complete game installation and finished updates. It waits up to 120 seconds total. If still waiting, it skips this sign-in. Otherwise it checks the hover setting, applies compatible changes if needed, starts the game and exits. It skips duplicates. Check Documents\BongoCatHover\store-status.txt for the latest result.
-7. Windows sign-in → Troubleshoot explains error 740. If BongoCat.exe requires elevation, the helper does not request it. The user can clear “Run this program as an administrator” in the file's Properties → Compatibility, or leave sign-in disabled. Keep User Account Control on.
-8. Select Disable at sign-in. Close Steam and the game, then use Disable checks on each linked account. Alternatively clear only this helper's launch option manually. Use Restore original with the game closed. Restoration requires an exact verified backup. Uninstall the app in Windows Settings. The user's backups remain in Documents.
+1. Open the app without the game. Check Overview, Help and the language selector. Reading status makes no changes.
+2. Install Steam and Bongo Cat (App ID 3419430) in a writable local library. Run the game once, close it and refresh Overview. A known compatible build is 27626659.
+3. Confirm Check and play. If needed, the helper backs up the scene in Documents\BongoCatHover\Backups and sets two hover flags in BongoCat_Data\level0. Steam opens the game. Hover over the cat and move away. Press F4 while focused if needed.
+4. Optional Steam checks. Close the game and Steam. Choose Steam setup → Enable checks. For ambiguous accounts use Copy launch option in Bongo Cat's Steam properties. Preserve other options. On Steam launch the helper checks once, skips unknown layouts and exits.
+5. Windows sign-in is separate and off by default. Disable older startup shortcuts. Enable Steam yourself in Windows Startup apps. Choose Windows sign-in → Enable at sign-in. Windows user and policy restrictions apply.
+6. Sign out and back in. HoverLogin.exe waits until Steam has run for 15 seconds, checks installation and updates, then checks hover, opens the game once and exits. If still waiting after 120 seconds, it skips this launch. Check Documents\BongoCatHover\store-status.txt.
+7. For error 740 see Troubleshoot. Clear Run this program as an administrator in BongoCat.exe → Properties → Compatibility if allowed. Keep UAC on.
+8. Disable at sign-in. Close Steam and the game, disable checks per account and choose Restore original with a verified backup. Uninstall in Windows Settings. Backups remain in Documents.
 
 ## Restricted capability justification
 
 ### runFullTrust
 
-This packaged .NET Framework WinForms app requires runFullTrust to locate a local Steam installation, read the game's metadata and start the game as the current user. With consent it backs up the local scene in Documents and changes two validated hover flags. Optional Steam setup changes only the launch option for App ID 3419430 while Steam is closed. The separate Windows startup task is disabled by default. When the user enables it in the app, a read-only local registry and WMI check looks for administrator requirements on BongoCat.exe. The app does not modify compatibility flags, elevate privileges, install services or drivers, or send telemetry.
+This WinForms utility needs runFullTrust to access the local Steam library and launch the verified game. With consent it backs up the scene and changes two hover flags. Steam setup edits only app 3419430’s launch option with Steam closed. Sign-in launch is off by default. Enabling it checks only BongoCat.exe compatibility flags via read-only local registry and WMI queries. No elevation, service, driver or telemetry.
 
 ## Windows App Certification Kit compatibility note
 
