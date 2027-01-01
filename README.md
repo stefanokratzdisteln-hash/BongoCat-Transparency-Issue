@@ -27,11 +27,26 @@ This unofficial utility backs up `BongoCat_Data\level0` before changing two valu
 
 ## Hover preview
 
-| Pointer away | Pointer over the cat | In-game settings |
-| :---: | :---: | :---: |
-| [<img src="./docs/screenshots/bongo-cat-normal.png" width="255" alt="Bongo Cat and the drums are fully visible">](./docs/screenshots/bongo-cat-normal.png) | [<img src="./docs/screenshots/bongo-cat-hover.png" width="315" alt="The cat and drums fade while the emote menu stays visible">](./docs/screenshots/bongo-cat-hover.png) | [<img src="./docs/screenshots/bongo-cat-settings.png" width="200" alt="Translucent On Hover is checked in Bongo Cat’s Interaction settings">](./docs/screenshots/bongo-cat-settings.png) |
+<table align="center">
+  <tr>
+    <th align="center">Pointer away</th>
+    <th align="center">Pointer over the cat</th>
+    <th align="center">In-game settings</th>
+  </tr>
+  <tr>
+    <td align="center" valign="middle">
+      <a href="./docs/screenshots/bongo-cat-normal.png"><img src="./docs/screenshots/preview/bongo-cat-normal.png" width="197" alt="Bongo Cat and the drums are fully visible"></a>
+    </td>
+    <td align="center" valign="middle">
+      <a href="./docs/screenshots/bongo-cat-hover.png"><img src="./docs/screenshots/preview/bongo-cat-hover.png" width="219" alt="The cat and drums fade while the emote menu stays visible"></a>
+    </td>
+    <td align="center" valign="middle">
+      <a href="./docs/screenshots/bongo-cat-settings.png"><img src="./docs/screenshots/bongo-cat-settings.png" width="190" alt="Translucent On Hover is checked in Bongo Cat’s Interaction settings"></a>
+    </td>
+  </tr>
+</table>
 
-In Bongo Cat, open **Settings → Interaction** to check that **Translucent On Hover** is enabled. The **1s** timeout shown here is an example. Select any screenshot to see it at full size.
+In Bongo Cat, open **Settings → Interaction** to check that **Translucent On Hover** is enabled. The **1s** timeout shown here is an example. Select any image to see the original screenshot.
 
 ## Choose a version
 

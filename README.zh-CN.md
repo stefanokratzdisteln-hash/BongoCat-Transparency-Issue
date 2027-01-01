@@ -27,11 +27,26 @@
 
 ## 悬停效果预览
 
-| 鼠标移开 | 鼠标悬停 | 游戏内设置 |
-| :---: | :---: | :---: |
-| [<img src="./docs/screenshots/bongo-cat-normal.png" width="255" alt="猫咪和鼓正常显示，完全不透明">](./docs/screenshots/bongo-cat-normal.png) | [<img src="./docs/screenshots/bongo-cat-hover.png" width="315" alt="猫咪和鼓变为半透明，表情菜单仍清晰可见">](./docs/screenshots/bongo-cat-hover.png) | [<img src="./docs/screenshots/bongo-cat-settings.png" width="200" alt="Bongo Cat 的交互设置中已勾选鼠标悬停时半透明">](./docs/screenshots/bongo-cat-settings.png) |
+<table align="center">
+  <tr>
+    <th align="center">鼠标移开</th>
+    <th align="center">鼠标悬停</th>
+    <th align="center">游戏内设置</th>
+  </tr>
+  <tr>
+    <td align="center" valign="middle">
+      <a href="./docs/screenshots/bongo-cat-normal.png"><img src="./docs/screenshots/preview/bongo-cat-normal.png" width="197" alt="猫咪和鼓正常显示，完全不透明"></a>
+    </td>
+    <td align="center" valign="middle">
+      <a href="./docs/screenshots/bongo-cat-hover.png"><img src="./docs/screenshots/preview/bongo-cat-hover.png" width="219" alt="猫咪和鼓变为半透明，表情菜单仍清晰可见"></a>
+    </td>
+    <td align="center" valign="middle">
+      <a href="./docs/screenshots/bongo-cat-settings.png"><img src="./docs/screenshots/bongo-cat-settings.png" width="190" alt="Bongo Cat 的交互设置中已勾选鼠标悬停时半透明"></a>
+    </td>
+  </tr>
+</table>
 
-在 Bongo Cat 中打开 **设置 → 交互设置**，确认已勾选 **鼠标悬停时半透明**。图中的 **1 秒**超时时间仅为示例。点击任意截图可查看原图。
+在 Bongo Cat 中打开 **设置 → 交互设置**，确认已勾选 **鼠标悬停时半透明**。图中的 **1 秒**超时时间仅为示例。点击任意预览图可查看完整原图。
 
 ## 选择版本
 
