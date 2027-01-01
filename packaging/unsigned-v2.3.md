@@ -15,7 +15,9 @@
 
 **[Get Hover Transparency Helper from the Microsoft Store](https://apps.microsoft.com/detail/9N4TP2MHV8LW) (recommended)** · [简体中文](#简体中文)
 
-The Store signs the package and delivers updates. Store version `2.3.0.0` will become available after certification and publication. Both editions require Windows x64 and a separate installation of Bongo Cat on Steam.
+**v2.3 is now available on the Microsoft Store** (package version `2.3.0.0`). The Store signs the package and delivers updates. Both editions require Windows x64 and a separate installation of Bongo Cat on Steam.
+
+In the Store app, open **Overview** for a single launch. For checks before every Steam launch, close Steam and Bongo Cat, then turn on **Steam setup → Automatic checks**. To launch the game at sign-in, enable Steam in Windows Startup apps and turn on **Windows sign-in → Automatic launch**. Use one edition at a time.
 
 ## What's new in v2.3
 
@@ -33,7 +35,7 @@ Download **[BongoCat-Hover-v2.3-Setup-x64.exe](https://github.com/stefanokratzdi
 2. For checks before each Steam launch, exit Bongo Cat and Steam, then choose **Steam setup → Install or repair**. This also updates an existing GitHub launcher. The helper exits after the check.
 3. To start at Windows sign-in, set Steam to start with Windows and turn on automatic launch in only one edition. Disable any older startup entry first.
 
-Close the game before restoring the original file. [Setup, switching editions and recovery](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/v2.3/README.md) · [v2.2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2) · [v2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2) · [v1](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v1)
+Close Steam and the game before restoring the original file. [Setup, switching editions and recovery](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/main/README.md) · [v2.2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2) · [v2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2) · [v1](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v1)
 
 ### Hover preview
 
@@ -64,7 +66,9 @@ In Bongo Cat, open **Settings → Interaction** to check that **Translucent On H
 
 **[从微软商店获取 Hover Transparency Helper](https://apps.microsoft.com/detail/9N4TP2MHV8LW)（推荐）**
 
-商店版由微软签名并推送更新。`2.3.0.0` 通过认证并发布后即可获取。两个版本都需要 Windows x64 和单独安装的 Steam 版 Bongo Cat。
+**v2.3 已正式上架微软商店**，程序包版本为 `2.3.0.0`。商店负责签名并提供更新。两个版本都需要 Windows x64 和单独安装的 Steam 版 Bongo Cat。
+
+使用商店版时，可在「概览」中单次启动游戏。如需每次从 Steam 启动前检查，请先退出 Steam 和 Bongo Cat，再打开「Steam 设置 → 自动检查」。如需登录时自动启动游戏，请在 Windows 启动应用中启用 Steam，再打开「登录启动 → 自动启动」。请只使用一个版本。
 
 ### v2.3 更新内容
 
@@ -82,7 +86,7 @@ In Bongo Cat, open **Settings → Interaction** to check that **Translucent On H
 2. 需要每次启动前检查，先退出 Bongo Cat 和 Steam，再选择「Steam 设置 → 安装或修复」。已安装 GitHub 版的用户也可以这样升级启动器。工具完成检查后随即退出。
 3. 需要登录时自动启动，请让 Steam 随 Windows 启动，关闭旧的启动项，只在一个版本中开启自动启动。
 
-还原原版前请先关闭游戏。[安装、切换版本与还原方法](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/v2.3/README.zh-CN.md) · [v2.2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2) · [v2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2) · [v1](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v1)
+还原原版前请先退出 Steam 和游戏。[安装、切换版本与还原方法](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/main/README.zh-CN.md) · [v2.2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2) · [v2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2) · [v1](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v1)
 
 ### 悬停效果预览
 

@@ -15,7 +15,7 @@
 
 **[从微软商店安装 Hover Transparency Helper](https://apps.microsoft.com/detail/9N4TP2MHV8LW)（推荐）**
 
-**微软商店版 v2.2**（`2.2.0.0`）已上架，适用于 Windows x64。商店负责签名和提供更新。**商店版 v2.3**（`2.3.0.0`）尚待微软认证。
+**v2.3 已正式上架微软商店**，适用于 Windows x64，程序包版本为 `2.3.0.0`。商店负责签名并提供更新。已安装商店版的用户可直接在商店更新。
 
 [GitHub v2.3 安装包（Windows x64）](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/BongoCat-Hover-v2.3-Setup-x64.exe) · [SHA-256 校验文件](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/SHA256SUMS.txt) · [发布说明](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.3)
 
@@ -64,7 +64,7 @@ GitHub 独立安装包**未经代码签名**，Windows 可能显示“未知发�
 
 | 版本 | 检查时机 | 登录 Windows 后的行为 |
 | --- | --- | --- |
-| **[微软商店版 v2.2](https://apps.microsoft.com/detail/9N4TP2MHV8LW)（推荐）** | 可单次检查，也可在每次通过 Steam 启动前检查。 | 可通过 Windows 启动任务自动启动游戏。 |
+| **[微软商店版 v2.3](https://apps.microsoft.com/detail/9N4TP2MHV8LW)（推荐）** | 可单次检查，也可在每次通过 Steam 启动前检查。 | 可通过 Windows 启动任务自动启动游戏。 |
 | [GitHub v2.3](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.3) | 可单次检查，也可安装启动器，在每次通过 Steam 启动前检查。 | 可通过当前 Windows 用户的快捷方式自动启动游戏。 |
 | [GitHub v2.2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2) | 启动时检查，按需修复后退出。 | 可通过当前 Windows 用户的快捷方式自动启动游戏。 |
 | [v2 · 原版安装包](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/BongoCat-Hover-v2-Setup-x64.exe) | 每次通过 Steam 启动前检查一次，随后退出。 | 不自动启动游戏。 |
@@ -75,11 +75,11 @@ GitHub 独立安装包**未经代码签名**，Windows 可能显示“未知发�
 ## 安装微软商店版
 
 1. 在本机 Steam 库安装 Bongo Cat，运行一次并退出游戏。安装或更新 **[Hover Transparency Helper](https://apps.microsoft.com/detail/9N4TP2MHV8LW)**。
-2. 在 **v2.2** 中，选择**概览 → 检查并启动**可执行单次检查。如需自动检查，请先退出 Steam 和游戏，再选择 **Steam 设置 → 启用启动检查**。v2.3 候选版在此页面使用**自动检查**开关。
+2. 如需单次启动，请在**概览**中选择**开启并启动**或**检查并启动**。如需每次从 Steam 启动前检查，请先退出 Steam 和游戏，再打开 **Steam 设置 → 自动检查**。
 3. 若需保持 Steam 开启，可选择**复制启动选项**，将完整的一行粘贴到 **Bongo Cat → 属性 → 通用 → 启动选项**。若已有启动参数，请先备份并解决冲突。商店版使用已注册的别名 `%LOCALAPPDATA%\Microsoft\WindowsApps\HoverTransparencyHelper.exe`，启动器保留在应用包内。
-4. 卸载前，请单独关闭登录启动。退出 Steam 和 Bongo Cat 后，为每个已关联的账户选择 **Steam 设置 → 停用启动检查**，再选择**概览 → 还原原版**。最后从 Windows 设置卸载。若已卸载，请先在 Steam 中移除失效的工具启动参数，再启动游戏。
+4. 卸载前，请关闭**登录启动 → 自动启动**。退出 Steam 和 Bongo Cat 后，为每个已关联的账户关闭 **Steam 设置 → 自动检查**，再选择**概览 → 还原原版**。最后从 Windows 设置卸载。若已卸载，请先在 Steam 中移除失效的工具启动参数，再启动游戏。
 
-[商店版 v2.2 指南](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/2dcfde93b58523173d6d6a2a9db3fddfd9f9287d/msix/README.md) · [商店版 v2.3 候选版指南](./msix/README.md) · [商店版隐私政策](./msix/PRIVACY.md)
+[商店版 v2.3 指南](./msix/README.md) · [商店版隐私政策](./msix/PRIVACY.md) · [旧版商店 v2.2 指南](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/2dcfde93b58523173d6d6a2a9db3fddfd9f9287d/msix/README.md)
 
 ## 安装 GitHub v2.3
 
@@ -118,9 +118,9 @@ Get-FileHash -Algorithm SHA256 .\BongoCat-Hover-v2.3-Setup-x64.exe
 
 | 版本 | 开启方式 | 关闭方式（保留 Steam 设置） |
 | --- | --- | --- |
-| 微软商店版 v2.2 | **登录启动 → 启用登录启动** | **登录启动 → 停用登录启动** |
-| 微软商店版 v2.3 候选版 | 打开**登录启动 → 自动启动**。 | 关闭同一开关。 |
+| 微软商店版 v2.3 | 打开**登录启动 → 自动启动**。 | 关闭同一开关。 |
 | GitHub v2.3 | 用上方任一方式安装启动器，再打开**登录启动 → 自动启动**。 | 关闭同一开关。 |
+| 微软商店版 v2.2 | **登录启动 → 启用登录启动** | **登录启动 → 停用登录启动** |
 | GitHub v2.2 | 安装完成后，在安装器中选择 **Windows 登录启动… → 启用**。 | **Windows 登录启动… → 移除登录快捷方式** |
 
 - **微软商店版**使用包内的 Windows 启动任务，与 Steam 启动检查相互独立。若 Windows 已禁用该任务，请在“启动应用”中管理 **Hover Transparency Helper**，再回到工具刷新。

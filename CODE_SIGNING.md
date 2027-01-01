@@ -2,7 +2,7 @@
 
 [English](#code-signing-policy) · [简体中文](#代码签名政策)
 
-**Recommended for Windows x64** · [Hover Transparency Helper on Microsoft Store](https://apps.microsoft.com/detail/9N4TP2MHV8LW). The Store signs and updates the published v2.2 package (`2.2.0.0`). The v2.3 package (`2.3.0.0`) is awaiting Microsoft certification. The Store signature applies only to packages distributed through the Store. See the [Store privacy policy](./msix/PRIVACY.md).
+**Recommended for Windows x64** · [Hover Transparency Helper on Microsoft Store](https://apps.microsoft.com/detail/9N4TP2MHV8LW). Version 2.3 (`2.3.0.0`) is now available on the Microsoft Store. The Store signs the package and delivers updates. The Store signature applies only to packages distributed through the Store. See the [Store privacy policy](./msix/PRIVACY.md).
 
 **GitHub v2.3 is unsigned.** Windows may display “Unknown publisher”. The [release workflow](./.github/workflows/v23-installer.yml) tests the Windows build and publishes `BongoCat-Hover-v2.3-Setup-x64.exe` and `SHA256SUMS.txt` under the [v2.3 tag](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.3). Compare the installer’s SHA-256 with the file from the same release. Matching checksums help detect a damaged or different file. They cannot verify publisher identity. The original [v1](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1), [v2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2) and [v2.2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2) downloads remain available and unsigned.
 
@@ -46,7 +46,7 @@ Follow the [restore and uninstall instructions](./README.md) before deleting fil
 
 # 代码签名政策
 
-**Windows x64 推荐使用[微软商店版 Hover Transparency Helper](https://apps.microsoft.com/detail/9N4TP2MHV8LW)**。商店为已发布的 v2.2（`2.2.0.0`）提供签名与更新。v2.3 程序包（`2.3.0.0`）尚待微软认证。商店签名仅适用于商店分发的程序包。参见[商店版隐私政策](./msix/PRIVACY.md)。
+**Windows x64 推荐使用[微软商店版 Hover Transparency Helper](https://apps.microsoft.com/detail/9N4TP2MHV8LW)**。v2.3（`2.3.0.0`）已正式上架微软商店，由商店提供签名与更新。商店签名仅适用于商店分发的程序包。参见[商店版隐私政策](./msix/PRIVACY.md)。
 
 **GitHub v2.3 未签名。** Windows 可能显示“未知发布者”。[发布工作流](./.github/workflows/v23-installer.yml)测试 Windows 构建，并在 [v2.3 发布页](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.3)提供 `BongoCat-Hover-v2.3-Setup-x64.exe` 和 `SHA256SUMS.txt`。请将安装包的 SHA-256 与同一发布页的校验文件核对。校验值可以帮助发现文件损坏或内容不同的情况，无法验证发布者身份。原版 [v1](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1)、[v2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2) 和 [v2.2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2) 下载仍保留，也均未签名。
 

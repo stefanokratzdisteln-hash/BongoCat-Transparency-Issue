@@ -15,7 +15,7 @@ Make **Translucent on Hover** the default in Bongo Cat for Windows on Steam (App
 
 **[Install Hover Transparency Helper from the Microsoft Store](https://apps.microsoft.com/detail/9N4TP2MHV8LW) (recommended)**
 
-**Microsoft Store v2.2** (`2.2.0.0`) is available for Windows x64. The Store signs the package and delivers updates. **Store v2.3** (`2.3.0.0`) is awaiting Microsoft certification.
+**v2.3 is now available on the Microsoft Store** for Windows x64 (package version `2.3.0.0`). The Store signs the package and delivers updates. If you already use the Store edition, update it there.
 
 [GitHub v2.3 installer for Windows x64](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/BongoCat-Hover-v2.3-Setup-x64.exe) · [SHA-256 checksums](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.3/SHA256SUMS.txt) · [Release notes](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.3)
 
@@ -64,7 +64,7 @@ In Bongo Cat, open **Settings → Interaction** to check that **Translucent On H
 
 | Version | When it runs | What happens at Windows sign-in |
 | --- | --- | --- |
-| **[Microsoft Store v2.2](https://apps.microsoft.com/detail/9N4TP2MHV8LW) (recommended)** | Check once or before each Steam launch. | Optional Windows startup task. |
+| **[Microsoft Store v2.3](https://apps.microsoft.com/detail/9N4TP2MHV8LW) (recommended)** | Check once or before each Steam launch. | Optional Windows startup task. |
 | [GitHub v2.3](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.3) | Check once or install the launcher for checks before each Steam launch. | Optional shortcut for your Windows account. |
 | [GitHub v2.2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2) | Checks and repairs on launch, then exits. | Optional shortcut for your Windows account. |
 | [v2 · Original installer](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/BongoCat-Hover-v2-Setup-x64.exe) | Once per Steam launch, then exits. | No automatic game launch. |
@@ -75,11 +75,11 @@ In Bongo Cat, open **Settings → Interaction** to check that **Translucent On H
 ## Install from Microsoft Store
 
 1. Install Bongo Cat in a local Steam library, run it once and close the game. Install or update **[Hover Transparency Helper](https://apps.microsoft.com/detail/9N4TP2MHV8LW)**.
-2. In **v2.2**, select **Overview → Check and play** for a single launch. For automatic checks, close Steam and the game and select **Steam setup → Enable checks**. The v2.3 candidate uses the **Automatic checks** switch on this page.
+2. For a single launch, open **Overview** and choose **Enable and play** or **Check and play**. For checks before every Steam launch, close Steam and the game, then turn on **Steam setup → Automatic checks**.
 3. To set up checks with Steam open, choose **Copy launch option** and paste the full line into **Bongo Cat → Properties → General → Launch Options**. Preserve existing options and resolve conflicts first. The Store uses the registered alias `%LOCALAPPDATA%\Microsoft\WindowsApps\HoverTransparencyHelper.exe`. It keeps the launcher inside the package.
-4. Before uninstalling, turn off sign-in launch separately. Exit Steam and Bongo Cat, select **Steam setup → Disable checks** for every linked account, then **Overview → Restore original**. Uninstall in Windows Settings. If you already uninstalled, remove the stale helper command from Steam before starting the game.
+4. Before uninstalling, turn off **Windows sign-in → Automatic launch**. Exit Steam and Bongo Cat, turn off **Steam setup → Automatic checks** for every linked account, then choose **Overview → Restore original**. Uninstall in Windows Settings. If you already uninstalled, remove the stale helper command from Steam before starting the game.
 
-[Store v2.2 guide](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/2dcfde93b58523173d6d6a2a9db3fddfd9f9287d/msix/README.md) · [Store v2.3 candidate guide](./msix/README.md) · [Store privacy policy](./msix/PRIVACY.md)
+[Store v2.3 guide](./msix/README.md) · [Store privacy policy](./msix/PRIVACY.md) · [Previous Store v2.2 guide](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/blob/2dcfde93b58523173d6d6a2a9db3fddfd9f9287d/msix/README.md)
 
 ## Install GitHub v2.3
 
@@ -118,9 +118,9 @@ Sign-in launch is **off by default**. In **Windows Settings → Apps → Startup
 
 | Edition | Turn on | Turn off without changing Steam |
 | --- | --- | --- |
-| Microsoft Store v2.2 | **Windows sign-in → Enable at sign-in** | **Windows sign-in → Disable at sign-in** |
-| Microsoft Store v2.3 candidate | Turn on **Windows sign-in → Automatic launch**. | Turn off the same switch. |
+| Microsoft Store v2.3 | Turn on **Windows sign-in → Automatic launch**. | Turn off the same switch. |
 | GitHub v2.3 | Install the launcher using either setup method, then turn on **Windows sign-in → Automatic launch**. | Turn off the same switch. |
+| Microsoft Store v2.2 | **Windows sign-in → Enable at sign-in** | **Windows sign-in → Disable at sign-in** |
 | GitHub v2.2 | After installation, open **Windows sign-in… → Enable** in the installer. | **Windows sign-in… → Remove shortcut** |
 
 - **Microsoft Store** uses a packaged Windows startup task. It works independently of Steam checks. If Windows has disabled the task, manage **Hover Transparency Helper** in Startup apps and refresh the helper.
