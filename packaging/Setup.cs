@@ -1,7 +1,11 @@
+#if !STANDALONE || MSIX
+#error This entry point is for the standalone installer only.
+#endif
 using System;
+using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Globalization;
+using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -11,156 +15,95 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Bongo Cat Hover Setup")]
 [assembly: AssemblyProduct("Bongo Cat Hover")]
 [assembly: AssemblyDescription("Install or restore the unofficial Steam hover setting for Windows")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
 
-internal sealed class SetupWindow : Form
+internal static class DesktopSetup
 {
-    static readonly Color Ink = Color.FromArgb(26, 39, 63);
-    static readonly Color Muted = Color.FromArgb(67, 83, 106);
-    static readonly Color Accent = Color.FromArgb(32, 83, 177);
-    readonly Button language, go, cancel, signIn;
-    readonly Label introduction, note;
-    readonly RadioButton install, manual, disable, restore;
-    readonly Label[] detail = new Label[4];
-    readonly RadioButton[] choices = new RadioButton[4];
-    bool working, completed;
-    string T(string en, string zh) { return SetupEngine.T(en, zh); }
-    Label Caption(string text, int x, int y, int w, int h, float size, Color color, bool bold)
+    internal const string Title = "Bongo Cat Hover · v2.3";
+    [STAThread]
+    static void Main()
     {
-        var l = new Label { Text = text, Location = new Point(x, y), Size = new Size(w, h),
-            Font = new Font("Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular),
-            ForeColor = color, TextAlign = ContentAlignment.MiddleLeft, UseMnemonic = false };
-        Controls.Add(l);
-        return l;
-    }
-    Button ButtonAt(int x, int y, int w, bool primary)
-    {
-        var b = new Button { Location = new Point(x, y), Size = new Size(w, 36),
-            FlatStyle = FlatStyle.Flat, BackColor = primary ? Accent : Color.White,
-            ForeColor = primary ? Color.White : Ink, Cursor = Cursors.Hand,
-            Font = new Font("Segoe UI", 10, primary ? FontStyle.Bold : FontStyle.Regular) };
-        b.FlatAppearance.BorderColor = primary ? Accent : Color.FromArgb(194, 205, 221);
-        Controls.Add(b);
-        return b;
-    }
-    RadioButton Choice(int i)
-    {
-        int y = 129 + i * 66;
-        var r = new RadioButton { Location = new Point(32, y), Size = new Size(560, 27),
-            Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), Cursor = Cursors.Hand };
-        Controls.Add(r);
-        choices[i] = r;
-        detail[i] = Caption("", 50, y + 25, 550, 26, 9.5f, Muted, false);
-        detail[i].Click += delegate { r.Checked = true; };
-        detail[i].Cursor = Cursors.Hand;
-        r.CheckedChanged += delegate { if (r.Checked) UpdateLabels(); };
-        return r;
-    }
-    internal SetupWindow(bool chinese)
-    {
-        SetupEngine.Chinese = chinese;
-        ClientSize = new Size(632, 522);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
-        StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Color.White;
-        ForeColor = Ink;
-        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        SuspendLayout();
-        var logo = new PictureBox { Location = new Point(31, 27), Size = new Size(42, 42),
-            SizeMode = PictureBoxSizeMode.Zoom, Image = Icon.ToBitmap() };
-        Controls.Add(logo);
-        Caption("Bongo Cat Hover", 82, 22, 260, 48, 19, Ink, true);
-        Caption("v2.2", 342, 28, 75, 40, 12, Accent, true);
-        language = ButtonAt(483, 28, 117, false);
-        language.Click += delegate { SetupEngine.Chinese = !SetupEngine.Chinese; UpdateLabels(); };
-        introduction = Caption("", 29, 75, 578, 44, 10, Muted, false);
-        install = Choice(0);
-        manual = Choice(1);
-        disable = Choice(2);
-        restore = Choice(3);
-        note = Caption("", 30, 393, 574, 49, 9.5f, Muted, false);
-        Controls.Add(new Panel { BackColor = Color.FromArgb(221, 227, 236), Location = new Point(0, 448),
-                                 Size = new Size(632, 1) });
-        signIn = ButtonAt(31, 466, 207, false);
-        signIn.Click += delegate { ManageLogin(); };
-        cancel = ButtonAt(274, 466, 106, false);
-        go = ButtonAt(394, 466, 206, true);
-        cancel.Click += delegate { Close(); };
-        go.Click += delegate { Run(); };
-        FormClosing += delegate(object sender, FormClosingEventArgs e) {
-            if (working && e.CloseReason == CloseReason.UserClosing) e.Cancel = true;
-        };
-        CancelButton = cancel;
-        AcceptButton = go;
-        install.Checked = true;
-        AutoScaleDimensions = new SizeF(96, 96);
-        AutoScaleMode = AutoScaleMode.Dpi;
-        ResumeLayout();
-        AutoScroll = true;
-        MaximumSize = Screen.FromPoint(Cursor.Position).WorkingArea.Size;
-    }
-    void UpdateLabels()
-    {
-        Text = T("Bongo Cat Hover · Setup", "Bongo Cat Hover · 安装与还原");
-        language.Text = T("简体中文", "English");
-        introduction.Text = T("An unofficial tool for Bongo Cat on Steam. At launch it backs up the original game file, enables hover transparency if needed and exits.",
-            "适用于 Steam 版 Bongo Cat 的非官方工具。启动时按需备份并修改游戏文件，开启悬停半透明后立即退出。");
-        install.Text = T("Install or repair", "安装或修复");
-        detail[0].Text = T("Set the launch option for Bongo Cat automatically. Exit Steam and the game first.",
-            "自动设置 Bongo Cat 的启动选项。请先退出游戏和 Steam。");
-        manual.Text = T("Set up manually", "手动设置");
-        detail[1].Text = T("Keep Steam open. Install the launcher and copy the option into Steam yourself.",
-            "保持 Steam 运行。安装启动器后，手动复制启动选项到游戏属性。");
-        disable.Text = T("Disable checks", "停用检查");
-        detail[2].Text = T("Remove this tool’s Steam option and sign-in shortcut. Keep the hover setting.",
-            "移除本工具的 Steam 启动选项和登录快捷方式，保留当前悬停设置。");
-        restore.Text = T("Restore original", "还原原版");
-        detail[3].Text = T("Disable checks and restore the game file using a matching backup.",
-            "停用检查，并使用校验匹配的备份还原游戏文件。");
-        note.Text = manual.Checked ?
-            T("Keep any existing launch options. The tool never closes Steam or your games.",
-              "请保留已有启动参数。工具不会关闭 Steam 或任何游戏。") :
-            T("Exit Bongo Cat and Steam before continuing. Other games’ launch options stay unchanged. Keep the backups in Documents.",
-              "继续前请退出 Bongo Cat 和 Steam。其他游戏的启动选项保持不变。请保留“文档”中的备份。");
-        signIn.Text = T("Windows sign-in…", "Windows 登录启动…");
-        cancel.Text = completed ? T("Done", "完成") : T("Cancel", "取消");
-        go.Text = install.Checked ? T("Install or repair", "安装或修复") :
-                  manual.Checked ? T("Install launcher", "安装启动器") :
-                  disable.Checked ? T("Disable checks", "停用检查") : T("Restore original", "还原原版");
-    }
-    void ManageLogin()
-    {
-        if (working) return;
-        using (var dialog = new Form {
-            Text = T("Windows sign-in", "Windows 登录启动"), ClientSize = new Size(572, 296),
-            StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
-            MaximizeBox = false, MinimizeBox = false, BackColor = Color.White, ForeColor = Ink })
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        bool created;
+        using (var single = new Mutex(true, @"Local\BongoCatHover3419430.Setup", out created))
         {
-            var title = new Label { Bounds = new Rectangle(22, 19, 530, 36),
-                Font = new Font("Segoe UI", 13, FontStyle.Bold),
-                Text = T("Start Bongo Cat when you sign in", "登录 Windows 后启动 Bongo Cat") };
-            var help = new Label { Bounds = new Rectangle(23, 63, 526, 164),
-                Font = new Font("Segoe UI", 10), ForeColor = Muted,
-                Text = T("Install this version and set Steam to start with Windows. The shortcut waits for Steam, checks hover transparency, starts the game and exits.\r\n\r\nRight-click BongoCat.exe and open Properties → Compatibility. Clear “Run this program as an administrator”. Removing the shortcut keeps your Steam launch options.",
-                         "请先安装此版本，并将 Steam 设为随 Windows 启动。启用后会为当前账户添加快捷方式，登录时等待 Steam 启动，检查悬停半透明设置，启动游戏后退出。\r\n\r\n请在 BongoCat.exe 的“属性 → 兼容性”中取消勾选“以管理员身份运行此程序”。移除登录快捷方式会保留 Steam 启动选项。") };
-            var enable = new Button { Bounds = new Rectangle(23, 238, 161, 36), Text = T("Enable", "启用"),
-                Font = new Font("Segoe UI", 10, FontStyle.Bold), FlatStyle = FlatStyle.Flat,
-                ForeColor = Color.White, BackColor = Accent, DialogResult = DialogResult.Yes };
-            var remove = new Button { Bounds = new Rectangle(194, 238, 200, 36), Text = T("Remove shortcut", "移除登录快捷方式"),
-                Font = new Font("Segoe UI", 10), DialogResult = DialogResult.No };
-            var back = new Button { Bounds = new Rectangle(424, 238, 125, 36), Text = T("Cancel", "取消"),
-                Font = new Font("Segoe UI", 10), DialogResult = DialogResult.Cancel };
-            dialog.Controls.AddRange(new Control[] { title, help, back, enable, remove });
-            dialog.CancelButton = back;
-            dialog.AutoScaleDimensions = new SizeF(96, 96);
-            dialog.AutoScaleMode = AutoScaleMode.Dpi;
-            DialogResult answer = dialog.ShowDialog(this);
-            if (answer == DialogResult.Yes || answer == DialogResult.No)
-                Run(answer == DialogResult.Yes ? "login-on" : "login-off");
+            if (!created) { MessageBox.Show("Setup is already open. / 安装程序已打开。"); return; }
+            Application.Run(new StoreWindow(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh"));
         }
     }
+}
+
+// The standalone edition owns a checked .lnk file in the current user's
+// Startup folder. It never registers a packaged task or an app execution alias.
+internal enum StartupTaskState { Disabled, Enabled, DisabledByUser, DisabledByPolicy, EnabledByPolicy }
+
+internal sealed partial class SetupEngine
+{
+    internal bool IsConfigured()
+    {
+        return Directory.Exists(steam) && SteamOptions.Read(Profile()) == Option;
+    }
+
+    internal StartupTaskState LoginState()
+    {
+        if (!File.Exists(login)) return StartupTaskState.Disabled;
+        return OwnLoginLink(login) ? StartupTaskState.Enabled : StartupTaskState.DisabledByUser;
+    }
+}
+
+internal static class DesktopLogin
+{
+    internal static Task<StartupTaskState> Read()
+    {
+        return Task.Run(() => new SetupEngine().LoginState());
+    }
+    internal static Task<StartupTaskState> Change(bool enable)
+    {
+        return Task.Run(delegate {
+            var setup = new SetupEngine();
+            setup.Apply(enable ? "login-on" : "login-off");
+            return setup.LoginState();
+        });
+    }
+}
+
+// One-shot checks use the built-in game validator and the same lock and
+// Documents backup location as the installed launcher. No installation on scan.
+internal static partial class Launcher
+{
+    internal static string DesktopCheck(SetupEngine setup, string mode)
+    {
+        Check(mode == "--status" || mode == "--enable", "Unknown action");
+        Check(String.Equals(Home, setup.Home, StringComparison.OrdinalIgnoreCase), "Unexpected Documents folder");
+        using (var gate = new Mutex(false, @"Local\BongoCatHover3419430.Edit"))
+        {
+            try { if (!gate.WaitOne(5000)) throw new IOException(SetupEngine.T("Another check is in progress.", "正在进行其他检查。")); }
+            catch (AbandonedMutexException) { }
+            try
+            {
+                SetPaths(setup.Library());
+                return RunCheck(mode);
+            }
+            finally { gate.ReleaseMutex(); }
+        }
+    }
+}
+
+internal sealed partial class StoreWindow
+{
+    void SignInHelp()
+    {
+        Notice(T("Install or repair the launcher in Steam setup first. Enable Steam at sign-in, then check Bongo Cat (Steam).lnk in shell:startup. Keep one sign-in option only.\r\n\r\nSee Documents\\BongoCatHover\\status.txt for the latest launch. For error 740, check BongoCat.exe → Properties → Compatibility. If your organization requires elevation, leave sign-in launch off.",
+            "请先在 Steam 设置中安装或修复启动器。让 Steam 随 Windows 启动，在 shell:startup 中检查 Bongo Cat (Steam).lnk。只保留一种登录启动方式。\r\n\r\n最近的启动记录见“文档”下的 BongoCatHover\\status.txt。遇到错误 740，请检查 BongoCat.exe → 属性 → 兼容性。若组织要求管理员权限，请保持登录启动关闭。"));
+    }
+    void HelpText()
+    {
+        Notice(T("If you cannot click the cat, focus the game and press F4.\r\n\r\nFor one launch, choose Check and play. For automatic checks, exit Steam and Bongo Cat and choose Steam setup → Install or repair. To keep Steam open, use Copy launch option instead.\r\n\r\nUse one edition at a time. Disable the previous checker before switching. Keep Documents\\BongoCatHover in place while using this launcher. Before removal, turn off automatic checks for every linked account and restore the original from Overview. Keep your backups.",
+            "无法点击猫咪时，请选中游戏窗口并按 F4。\r\n\r\n单次启动请选择“检查并启动”。如需自动检查，请先退出 Steam 和 Bongo Cat，再选“Steam 设置 → 安装或修复”。保持 Steam 开启时可用“复制启动选项”手动设置。\r\n\r\n只使用一个版本，切换前请停用旧版检查。使用期间保留“文档”下的 BongoCatHover 目录。移除工具前，请为每个已关联的账户关闭自动检查，再从“概览”还原原版。请保留备份。"));
+    }
+    void CopyOption() { Confirm("manual"); }
     void ShowOption(SetupEngine engine, string message)
     {
         using (var dialog = new Form { Text = Text, ClientSize = new Size(578, 238),
@@ -186,55 +129,66 @@ internal sealed class SetupWindow : Form
             dialog.ShowDialog(this);
         }
     }
-    async void Run(string loginAction = null)
+
+    async void Confirm(string action)
     {
-        if (working) return;
-        string action = loginAction ?? (install.Checked ? "install" : manual.Checked ? "manual" : disable.Checked ? "disable" : "restore");
-        if (action == "restore" && MessageBox.Show(this,
-            T("Remove this tool’s Steam option and sign-in shortcut, and restore the original game file?",
-              "是否移除本工具的 Steam 启动选项和登录快捷方式，并还原原版游戏文件？"),
-            Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
-        working = true;
-        foreach (var r in choices) r.Enabled = false;
-        foreach (var l in detail) l.Enabled = false;
-        go.Enabled = cancel.Enabled = language.Enabled = signIn.Enabled = false;
-        go.Text = T("Working…", "正在处理…");
+        if (busy) return;
+        string message;
+        switch (action)
+        {
+            case "play":
+                message = T("Close Bongo Cat first. Back up the original if needed, enable hover transparency and launch the game through Steam? This leaves your Steam launch options unchanged.",
+                    "请先关闭 Bongo Cat。是否按需备份原版、开启悬停半透明并通过 Steam 启动游戏？这不会更改 Steam 启动选项。"); break;
+            case "enable":
+                message = T("Close Steam and Bongo Cat first. Install or repair the launcher in Documents\\BongoCatHover and enable checks for this Steam account? Each launch can back up and update two hover settings. This also retires the v1 tray watcher.",
+                    "请先退出 Steam 和 Bongo Cat。是否在“文档”下的 BongoCatHover 中安装或修复启动器，为此账户启用启动检查？每次启动可以备份并更新两项悬停设置。旧版 v1 托盘程序也会停用。"); break;
+            case "manual":
+                message = T("Install or update the launcher in Documents\\BongoCatHover and copy its launch option? This retires the v1 watcher. Save your existing launch options before pasting in Steam.",
+                    "是否在“文档”下的 BongoCatHover 中安装或更新启动器并复制启动参数？旧版 v1 托盘程序会停用。请先备份现有参数再粘贴到 Steam。"); break;
+            case "disable":
+                message = T("Close Steam and Bongo Cat first. Disable this account’s checks and remove this launcher’s sign-in shortcut? Game files and backups stay in place.",
+                    "请先退出 Steam 和 Bongo Cat。是否停用此账户的启动检查并移除此启动器的登录快捷方式？游戏文件和备份保持不变。"); break;
+            case "restore":
+                message = T("Close Steam and Bongo Cat first. Remove this account’s checks and this launcher’s sign-in shortcut, then restore the game from an exact backup? Backups will be kept.",
+                    "请先退出 Steam 和 Bongo Cat。是否停用此账户的启动检查、移除此启动器的登录快捷方式，然后用完全匹配的备份还原游戏？备份会保留。"); break;
+            default: return;
+        }
+        if (MessageBox.Show(this, message, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        busy = true;
+        SetupEngine.Chinese = chinese;
+        Redraw();
         try
         {
             var engine = new SetupEngine();
-            string result = await Task.Run(() => engine.Apply(action));
-            if (action == "manual") ShowOption(engine, result);
-            else MessageBox.Show(this, result + (loginAction == null ? "\r\n\r\n" + engine.Home : ""),
-                                 Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
-            completed = true;
+            string result = await Task.Run(() => action == "play" ? Launcher.DesktopCheck(engine, "--enable")
+                : engine.Apply(action == "enable" ? "install" : action));
+            if (action == "play")
+            {
+                Process.Start(new ProcessStartInfo("steam://rungameid/3419430") { UseShellExecute = true });
+                busy = false;
+                Close();
+                return;
+            }
+            if (action == "manual")
+            {
+                try
+                {
+                    Clipboard.SetText(engine.Option);
+                    Notice(T("Launcher installed. Paste the copied line in Bongo Cat → Properties → General → Launch Options in Steam.",
+                        "启动器已安装。请将已复制的参数粘贴到 Steam 中 Bongo Cat → 属性 → 通用 → 启动选项。") + "\r\n\r\n" + engine.Option);
+                }
+                catch (ExternalException) { ShowOption(engine, result); }
+            }
+            else Notice(result);
         }
         catch (Exception ex)
         {
             string extra = action == "restore" ?
                 T("\r\n\r\nChecks may already be disabled. Keep the backups. Check Launch Options before verifying files in Steam.",
                   "\r\n\r\n启动检查可能已停用。请保留备份，在 Steam 验证游戏文件前先检查启动选项。") : "";
-            MessageBox.Show(this, ex.Message + extra, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            Notice(ex.Message + extra, true);
         }
-        finally
-        {
-            working = false;
-            foreach (var r in choices) r.Enabled = true;
-            foreach (var l in detail) l.Enabled = true;
-            go.Enabled = cancel.Enabled = language.Enabled = signIn.Enabled = true;
-            UpdateLabels();
-            if (completed) { AcceptButton = cancel; cancel.Focus(); }
-        }
-    }
-    [STAThread]
-    static void Main()
-    {
-        Application.EnableVisualStyles();
-        Application.SetCompatibleTextRenderingDefault(false);
-        bool created;
-        using (var single = new Mutex(true, @"Local\BongoCatHover3419430.Setup", out created))
-        {
-            if (!created) { MessageBox.Show("Setup is already open. / 安装程序已打开。"); return; }
-            Application.Run(new SetupWindow(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh"));
-        }
+        busy = false;
+        Scan();
     }
 }

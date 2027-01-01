@@ -5,16 +5,21 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+#if STANDALONE
+using StoreIdentity = DesktopSetup;
+using SignInTask = DesktopLogin;
+#else
 using Windows.ApplicationModel;
+#endif
 
-internal sealed class StoreWindow : Form
+internal sealed partial class StoreWindow : Form
 {
-    static readonly Color Ink = Color.FromArgb(19, 43, 74);
-    static readonly Color Secondary = Color.FromArgb(63, 85, 107);
-    static readonly Color Accent = Color.FromArgb(0, 103, 100);
-    static readonly Color Mint = Color.FromArgb(123, 242, 215);
-    static readonly Color Canvas = Color.FromArgb(241, 245, 249);
-    static readonly Color Line = Color.FromArgb(213, 224, 233);
+    static readonly Color Secondary=PaintKit.Muted, Canvas=PaintKit.Rgb(0x0c0d10);
+    static readonly Color Good=PaintKit.Rgb(0x66e6a0), Neutral=PaintKit.Rgb(0xc7cbd6), Warning=PaintKit.Rgb(0xffc478);
+    StoreType type;
+    Bitmap background;
+    readonly PawLight light;
+    readonly StoreRipple water;
     float scale;
     static float MonitorScale(float dpi, Rectangle area)
     {
@@ -27,32 +32,29 @@ internal sealed class StoreWindow : Form
     string T(string english, string zh) { return chinese ? zh : english; }
     int D(int value) { return (int)Math.Round(value * scale); }
     Rectangle Box(int x, int y, int w, int h) { return new Rectangle(D(x),D(y),D(w),D(h)); }
-    Font Face(float size, bool bold)
+    StoreLabel TextAt(string text,int x,int y,int w,int h,float size,Color color,bool bold=false,bool wrap=false,bool center=false)
     {
-        return new Font(chinese ? "Microsoft YaHei UI" : "Segoe UI", size*scale, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
-    }
-    Label LabelAt(string text, int x, int y, int w, int h, float size, Color color, bool bold=false)
-    {
-        var label = new Label { Bounds=Box(x,y,w,h), Text=text, Font=Face(size,bold), ForeColor=color,
-            BackColor=Color.Transparent, UseMnemonic=false, TextAlign=ContentAlignment.MiddleLeft };
+        var label=new StoreLabel { Type=type, Bounds=Box(x,y,w,h), Text=text, SizePx=size,
+            Font=type.Get(size,bold,chinese), Heavy=bold, ForeColor=color, BackColor=Color.Transparent,
+            UseMnemonic=false, AutoSize=false, Wrap=wrap, Center=center, AccessibleName=text };
         Controls.Add(label);
         return label;
     }
-    Button ActionAt(string text, int x, int y, int w, int h, Color fill, Color ink, Action action)
+    StoreButton ActionAt(string text,int x,int y,int w,int h,Kind look,Symbol glyph,Action action)
     {
-        var b = new Button { Text=text, Bounds=Box(x,y,w,h), Font=Face(15,true), ForeColor=ink, BackColor=fill,
-            UseVisualStyleBackColor=false, Cursor=Cursors.Hand, FlatStyle=FlatStyle.Flat, UseMnemonic=false, Enabled=!busy };
-        b.FlatAppearance.BorderSize = fill==Color.White ? 1 : 0;
-        b.FlatAppearance.BorderColor = Color.FromArgb(168,190,202);
-        b.FlatAppearance.MouseOverBackColor = fill==Accent ? Color.FromArgb(0,84,82) :
-            fill==Mint ? Color.FromArgb(157,253,233) : Color.FromArgb(219,239,242);
-        b.Click += delegate { if (!busy) action(); };
-        Controls.Add(b);
-        return b;
+        var button=new StoreButton {
+            Bounds=Box(x,y,w,h), Text=text, AccessibleName=text, Look=look, Glyph=glyph,
+            ScaleFactor=scale, Type=type, Font=type.Get(15,true,chinese), Enabled=scanned && !busy, TabIndex=Controls.Count
+        };
+        button.Click+=delegate { if(!busy) action(); };
+        Controls.Add(button);
+        return button;
     }
     internal StoreWindow(bool zh)
     {
         chinese = zh;
+        light=new PawLight(this);
+        water=new StoreRipple(this);
         using (var g=CreateGraphics()) scale=MonitorScale(g.DpiX, Screen.FromControl(this).WorkingArea);
         AutoScaleMode=AutoScaleMode.None;
         ClientSize=new Size(D(944),D(600));
@@ -72,6 +74,16 @@ internal sealed class StoreWindow : Form
         };
         Shown += delegate { Scan(); };
         Redraw();
+    }
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr handle,int attribute,ref int value,int size);
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        if(SystemInformation.HighContrast || Environment.OSVersion.Version.Build<22000)return;
+        int dark=1, caption=0x00100d0c; // DWM uses COLORREF (BGR).
+        DwmSetWindowAttribute(Handle,20,ref dark,4);
+        DwmSetWindowAttribute(Handle,35,ref caption,4);
     }
     protected override void WndProc(ref Message m)
     {
@@ -94,74 +106,160 @@ internal sealed class StoreWindow : Form
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing && mark!=null) mark.Dispose();
+        if(!disposing)return;
+        light.Dispose();
+        water.Dispose();
+        if(mark!=null) mark.Dispose();
+        if(type!=null) type.Dispose();
+        if(background!=null) background.Dispose();
     }
-    protected override void OnPaint(PaintEventArgs e)
+    protected override void OnPaintBackground(PaintEventArgs e)
     {
-        base.OnPaint(e);
-        var g=e.Graphics;
-        g.SmoothingMode=SmoothingMode.AntiAlias;
-        g.FillRectangle(Brushes.White,Box(0,0,944,82));
-        g.DrawIcon(mark,Box(30,19,44,44));
-        using (var fill=new SolidBrush(Ink)) g.FillRectangle(fill,Box(30,104,884,184));
-        using (var pen=new Pen(Line,Math.Max(1,D(1))))
+        if(background==null) base.OnPaintBackground(e);
+        else PaintSurface(e.Graphics,e.ClipRectangle);
+    }
+    // Use identical window coordinates in WM_PAINT, WM_PRINT and each button's
+    // private buffer. Only copy the source pixels needed for this paint.
+    internal void PaintButtonBase(Graphics g,Rectangle bounds)
+    {
+        if(background==null) {g.Clear(Canvas);return;}
+        var saved=g.Save();
+        g.TranslateTransform(-bounds.X,-bounds.Y);
+        PaintSurface(g,bounds);
+        g.Restore(saved);
+    }
+    void PaintSurface(Graphics g,Rectangle region)
+    {
+        region.Intersect(ClientRectangle);
+        if(region.Width<=0 || region.Height<=0) return;
+        g.DrawImage(background,region,region,GraphicsUnit.Pixel);
+    }
+    // The transparent labels and native buttons share this cached surface.
+    // A repaint of a hovered button never needs to regenerate the gradients.
+    void DrawSurface()
+    {
+        if(background!=null) background.Dispose();
+        background=new Bitmap(D(944),D(600),System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        using(var g=Graphics.FromImage(background))
         {
-            g.DrawLine(pen,0,D(82),Width,D(82));
-            g.FillRectangle(Brushes.White,Box(30,308,884,216));
-            g.DrawRectangle(pen,Box(30,308,884,216));
-            g.DrawLine(pen,D(54),D(416),D(890),D(416));
+            g.Clear(Canvas);
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            g.ScaleTransform(scale,scale);
+            // Leave the main content on one surface. The light is confined to the preview.
+            using(var cloud=new GraphicsPath())
+            {
+                cloud.AddEllipse(414,-157,712,684);
+                using(var ambient=new PathGradientBrush(cloud))
+                {
+                    ambient.CenterColor=Color.FromArgb(115,116,138,178);
+                    ambient.SurroundColors=new[]{Color.FromArgb(0,Canvas)};
+                    g.FillPath(ambient,cloud);
+                }
+            }
+            using(var fill=new LinearGradientBrush(new Rectangle(0,0,224,600),
+                PaintKit.Rgb(0x202126),PaintKit.Rgb(0x141519),78f))g.FillRectangle(fill,0,0,224,600);
+            using(var line=new Pen(Color.FromArgb(20,255,255,255),1))
+            {
+                g.DrawLine(line,223,0,223,600);
+                g.DrawLine(line,24,512,200,512);
+            }
+            var panel=PawLight.Panel;
+            PaintKit.Gradient(g,PaintKit.Rgb(0x222328),PaintKit.Rgb(0x1a1b1f),panel.Left,panel.Top,panel.Width,panel.Height,24,35);
+            PaintKit.Outline(g,Color.FromArgb(21,255,255,255),panel.Left,panel.Top,panel.Width,panel.Height,24,1);
+            PaintKit.Grain(g,background.Size);
+            using(var p=new Pen(PaintKit.Rgb(0x37383d),1))g.DrawLine(p,332,436,880,436);
+            PaintKit.Icon(g,signInPage?Symbol.Settings:steamPage?Symbol.Copy:Symbol.Steam,Secondary,288,378,24);
+            PaintKit.Icon(g,signInPage?Symbol.Tools:steamPage?Symbol.Login:Symbol.Undo,Secondary,288,470,24);
         }
-        using (var pen=new Pen(Color.FromArgb(24,76,100),D(24)))
-            g.DrawEllipse(pen,Box(717,120,132,132));
-        using (var pen=new Pen(Color.FromArgb(33,109,125),D(14)))
-            g.DrawEllipse(pen,Box(777,164,100,100));
+        light.Reset(scale,background);
+        water.Reset(scale,background);
     }
     void Row(bool second,string title,string note,string button,Action action)
     {
-        int y=second ? 416 : 308;
-        LabelAt(title,56,y+11,592,34,19,Ink,true);
-        LabelAt(note,56,y+44,590,52,15,Secondary);
-        ActionAt(button,665,y+32,221,44,Color.White,Accent,action);
+        int rowHeight=PawLight.Panel.Height/2;
+        int y=PawLight.Panel.Top+(second?rowHeight:0);
+        bool overview=!steamPage && !signInPage;
+        int width=overview?(chinese?160:184):(chinese?128:164);
+        int height=overview?48:36;
+        var b=ActionAt(button,880-width,y+(rowHeight-height)/2,width,height,
+            overview?Kind.OverviewAction:Kind.Row,Symbol.None,action);
+        b.Name=second?"row2":"row1";
+        var heading=new StoreHeading(type,scale,title,note,b) {
+            Bounds=Box(332,y+8,532-width,77),Name=b.Name+"Heading" };
+        Controls.Add(heading);
+        b.Light=light;
+        light.Track(b);
+        light.Track(heading);
+    }
+    void Hero(string state,Color color,string title,string note,string button,Action action,Symbol symbol,
+        bool? toggle=null,bool keepNote=false)
+    {
+        string status=busy?T("Working…","处理中…"):state;
+        bool message=keepNote || !scanned || busy || (steamPage && !accountKnown);
+        var b=ActionAt(button,toggle.HasValue?262:272,message?240:218,chinese?160:192,44,
+            toggle.HasValue?Kind.Toggle:Kind.Primary,symbol,action);
+        b.Name="hero";
+        if(toggle.HasValue)
+        {
+            b.On=toggle.Value;
+            b.Text=signInPage?T("Automatic launch","自动启动"):T("Automatic checks","自动检查");
+        }
+        var heading=new StoreHeading(type,scale,title,note,b,status,busy?Neutral:color,!busy && keepNote) {
+            Bounds=Box(271,96,376,message?136:120),Name="heroHeading",ShowMessage=message };
+        Controls.Add(heading);
+        Symbol page=signInPage?Symbol.Login:steamPage?Symbol.Steam:Symbol.Overview;
+        var art=new StoreArt(Box(651,84,266,228),page,page==Symbol.Overview?
+            T("Move the pointer here to preview transparency","将鼠标移到这里预览半透明效果"):title);
+        Controls.Add(art);
+        water.Track(heading);
+        water.Track(art);
     }
     internal void ChangePage(bool steam)
     {
         signInPage=false;
         steamPage=steam;
         Redraw();
+        ActiveControl=Controls[steam?"steam":"home"];
     }
     internal void ShowSignIn()
     {
         steamPage=false;
         signInPage=true;
         Redraw();
+        ActiveControl=Controls["login"];
     }
     void SignInControls()
     {
         bool on=signInState==StartupTaskState.Enabled || signInState==StartupTaskState.EnabledByPolicy;
         bool managed=signInState==StartupTaskState.DisabledByPolicy || signInState==StartupTaskState.EnabledByPolicy;
-        bool userOff=signInState==StartupTaskState.DisabledByUser;
-        string title=!signInState.HasValue ? T("Check Windows startup settings","请检查 Windows 启动设置") :
-            on ? T("Launch at sign-in is on","已启用登录启动") : T("Launch at sign-in is off","登录启动已关闭");
+        bool available=signInState==StartupTaskState.Enabled || signInState==StartupTaskState.Disabled;
+        string status=managed ? (on?T("On · Managed","已开启 · 由组织管理"):T("Off · Managed","已关闭 · 由组织管理")) : !signInState.HasValue ?
+            T("Check Windows settings","请检查系统设置") : on?T("On","已开启"):T("Off","已关闭");
         string note=managed ? T("Your organization manages this setting. Contact your administrator to change it.",
-            "此设置由你的组织管理。如需更改，请联系管理员。") :
-            userOff || !signInState.HasValue ? T("Open Settings → Apps → Startup. Find Hover Transparency Helper, then return here and refresh.",
-            "打开 Windows 设置 → 应用 → 启动，找到 Hover Transparency Helper。更改后请返回并刷新。") :
-            T("The helper checks hover transparency, starts Bongo Cat and exits. Steam launch options stay unchanged.",
-            "登录后检查悬停半透明，启动 Bongo Cat，随后退出。不会改动 Steam 启动选项。");
-        LabelAt(T("WINDOWS SIGN-IN","WINDOWS 登录启动"),56,115,640,29,14,Mint,true);
-        LabelAt(title,54,145,653,51,32,Color.White,true);
-        LabelAt(note,56,204,620,52,16,Color.FromArgb(217,232,244));
-        if (signInState==StartupTaskState.Enabled || signInState==StartupTaskState.Disabled)
-            ActionAt(on ? T("Disable at sign-in","停用登录启动") : T("Enable at sign-in","启用登录启动"),
-                688,174,194,46,Mint,Ink,delegate { ChangeSignIn(!on); });
-        else ActionAt(T("Refresh","刷新"),688,174,194,46,Mint,Ink,Scan);
+            "此项由你的组织管理。如需更改，请联系管理员。") :
+            !available ? T("Check this app in Windows Startup apps, then return here and refresh.",
+            "请在 Windows 启动应用中检查本工具，\n然后返回这里刷新。") :
+            T("Check the hover setting and start the game without changing Steam launch options.",
+            "登录后检查悬停设置并启动游戏。不会改动 Steam 启动选项。");
+#if STANDALONE
+        if(signInState==StartupTaskState.DisabledByUser)
+        {
+            status=T("Different startup shortcut","已有其他启动快捷方式");
+            note=T("Check Bongo Cat (Steam).lnk in shell:startup. It won't be replaced.",
+                "请检查 shell:startup 中的 Bongo Cat (Steam).lnk。工具将保留原文件。");
+        }
+#endif
+        Hero(status,on?Good:available?Neutral:Warning,T("Launch at sign-in","登录时启动 Bongo Cat"),note,
+            !available?T("Refresh","刷新"):on?T("Disable at sign-in","停用登录启动"):T("Enable at sign-in","启用登录启动"),
+            delegate {if(available)ChangeSignIn(!on);else Scan();},available?Symbol.None:Symbol.Refresh,
+            available?(bool?)on:null,keepNote:!available);
         Row(false,T("Start Steam with Windows","让 Steam 随 Windows 启动"),
-            T("Enable Steam in Startup apps. The helper waits up to two minutes for Steam and game updates. Disable any older Bongo Cat startup shortcut.",
-            "请在“启动应用”中启用 Steam，并停用旧版 Bongo Cat 启动快捷方式。工具最多等待两分钟，让 Steam 启动或完成游戏更新。"),
+            T("Enable Steam and turn off any older Bongo Cat shortcut. The helper waits up to two minutes.",
+            "启用 Steam，停用旧的猫咪启动项。工具最多等待两分钟。"),
             T("Windows settings","Windows 设置"),OpenStartupSettings);
-        Row(true,T("Game missing after sign-in?","登录后没有看到猫咪？"),
-            T("For error 740, open BongoCat.exe → Properties → Compatibility and clear “Run this program as an administrator”.",
-            "遇到错误 740，请在 BongoCat.exe → 属性 → 兼容性中取消勾选“以管理员身份运行此程序”。"),
+        Row(true,T("Missing after sign-in?","登录后没看到猫咪？"),
+            T("For error 740, check whether BongoCat.exe requires administrator access.",
+            "若出现错误 740，请检查游戏是否要求管理员权限。"),
             T("Troubleshoot","排查问题"),SignInHelp);
     }
     void OpenStartupSettings()
@@ -169,11 +267,13 @@ internal sealed class StoreWindow : Form
         try { Process.Start(new ProcessStartInfo("ms-settings:startupapps") { UseShellExecute=true }); }
         catch (Exception) { Notice(T("Open Windows Settings → Apps → Startup.","请打开 Windows 设置 → 应用 → 启动。"),true); }
     }
+#if !STANDALONE
     void SignInHelp()
     {
         Notice(T("Set Steam to start with Windows and sign in. Keep only one login option for Bongo Cat. If you previously installed the GitHub version, disable its startup shortcut first.\r\n\r\nCheck Documents\\BongoCatHover\\store-status.txt for the last launch result. For error 740, browse the game files in Steam. Open BongoCat.exe → Properties → Compatibility and clear “Run this program as an administrator”. If your organization requires elevation, leave sign-in launch off.",
             "请设置 Steam 随 Windows 启动并登录。Bongo Cat 只需保留一个登录启动项。若曾使用 GitHub 版，请先停用其旧启动快捷方式。\r\n\r\n上次启动结果位于“文档”下的 BongoCatHover\\store-status.txt。遇到错误 740，请在 Steam 中浏览游戏文件，打开 BongoCat.exe → 属性 → 兼容性，取消勾选“以管理员身份运行此程序”。若组织要求管理员权限，请保持登录启动关闭。"));
     }
+#endif
     async void ChangeSignIn(bool enable)
     {
         if (busy) return;
@@ -194,54 +294,121 @@ internal sealed class StoreWindow : Form
         catch (Exception ex) { Notice(ex.Message,true); }
         finally { busy=false; Redraw(); }
     }
+    static void RevealOnFocus(StoreButton button,StoreLabel text)
+    {
+        text.Visible=false;
+        button.MouseEnter+=delegate { text.Visible=true; };
+        button.MouseLeave+=delegate { text.Visible=button.KeyboardFocus; };
+        button.GotFocus+=delegate { text.Visible=button.KeyboardFocus; };
+        button.LostFocus+=delegate { text.Visible=false; };
+    }
+    string lastFocus;
     void Redraw()
     {
-        SuspendLayout();
-        while (Controls.Count>0) Controls[0].Dispose();
-        LabelAt(StoreIdentity.Title,88,12,305,33,19,Ink,true);
-        LabelAt(T("Unofficial utility for Bongo Cat on Steam","适用于 Steam 版 Bongo Cat 的非官方工具"),89,43,304,24,14,Secondary);
         bool overview=!steamPage && !signInPage;
-        ActionAt(T("Overview","概览"),397,21,107,40,overview?Accent:Canvas,overview?Color.White:Ink,delegate { ChangePage(false); });
-        ActionAt(T("Steam setup","Steam 设置"),511,21,129,40,steamPage?Accent:Canvas,steamPage?Color.White:Ink,delegate { ChangePage(true); });
-        ActionAt(T("Windows sign-in","登录启动"),647,21,149,40,signInPage?Accent:Canvas,signInPage?Color.White:Ink,ShowSignIn);
-        ActionAt(T("简体中文","English"),804,21,110,40,Color.White,Ink,delegate { chinese=!chinese; SetupEngine.Chinese=chinese; Redraw(); });
-        if (signInPage) SignInControls();
-        else GameControls();
-        LabelAt(busy ? T("Working…","处理中…") : T("Can't click the cat? Focus the game and press F4.","无法点击猫咪时，请选中游戏窗口并按 F4。"),32,543,487,34,15,Secondary);
-        ActionAt(T("Refresh","刷新"),535,542,116,37,Color.White,Ink,Scan);
-        ActionAt(T("Backups","备份目录"),661,542,117,37,Color.White,Ink,Backups);
-        ActionAt(T("Help","帮助"),788,542,126,37,Color.White,Ink,HelpText);
-        ResumeLayout();
+        if(ActiveControl!=null && !busy) lastFocus=ActiveControl.Name;
+        SuspendLayout();
+        try
+        {
+            while(Controls.Count>0) Controls[0].Dispose();
+            if(type!=null)type.Dispose();
+            type=new StoreType(scale);
+            string home=T("Overview","概览"), steam=T("Steam setup","Steam 设置"), login=T("Windows sign-in","登录启动");
+            ActionAt(home,16,19,192,58,overview?Kind.Selected:Kind.Nav,Symbol.Overview,delegate { ChangePage(false); }).Name="home";
+            ActionAt(steam,16,83,192,58,steamPage?Kind.Selected:Kind.Nav,Symbol.Steam,delegate { ChangePage(true); }).Name="steam";
+            ActionAt(login,16,147,192,58,signInPage?Kind.Selected:Kind.Nav,Symbol.Login,ShowSignIn).Name="login";
+            if(!signInPage || signInState==StartupTaskState.Enabled || signInState==StartupTaskState.Disabled)
+            {
+                var refresh=ActionAt(T("Refresh","刷新"),854,19,58,58,Kind.Refresh,Symbol.Refresh,Scan);
+                refresh.Name="refresh";
+                // Use the system hover delay. Passing over the button never flashes a label.
+                string description=T("Refresh status","刷新状态");
+                refresh.AccessibleDescription=description;
+                int width=chinese?80:110;
+                var tip=TextAt(description,883-width/2,77,width,28,13,
+                    SystemInformation.HighContrast?SystemColors.InfoText:PaintKit.Ink,false,false,true);
+                tip.Name="refreshTip";
+                tip.Tooltip=true;
+                tip.Visible=false;
+                tip.AccessibleRole=AccessibleRole.ToolTip;
+                refresh.MouseHover+=delegate {tip.Visible=refresh.Enabled;};
+                refresh.MouseLeave+=delegate {tip.Visible=refresh.KeyboardFocus;};
+                refresh.GotFocus+=delegate {tip.Visible=refresh.KeyboardFocus;};
+                refresh.LostFocus+=delegate {tip.Visible=false;};
+            }
+            if(signInPage) SignInControls();
+            else GameControls();
+            ActionAt(T("Backups","备份目录"),16,400,192,44,Kind.Utility,Symbol.Folder,Backups).Name="backups";
+            var help=ActionAt(T("Help","帮助"),16,452,192,44,Kind.Utility,Symbol.Help,HelpText);
+            help.Name="help";
+            ActionAt(T("简体中文","English"),16,528,192,44,Kind.Utility,Symbol.Language,delegate {
+                chinese=!chinese; SetupEngine.Chinese=chinese; Redraw();
+            }).Name="language";
+            string hint=T("Can't click the cat? Focus the game and press F4.","无法点击猫咪？请选中游戏窗口并按 F4。");
+            help.AccessibleDescription=hint;
+            RevealOnFocus(help,TextAt(hint,264,545,455,33,14,Secondary));
+            if(build.Length>0)
+                RevealOnFocus(help,TextAt(T("Build ","构建 ")+build,733,545,171,33,13,Secondary,false,false,true));
+            DrawSurface();
+            if(!busy && !String.IsNullOrEmpty(lastFocus) && Controls.ContainsKey(lastFocus))
+                ActiveControl=Controls[lastFocus];
+        }
+        finally { ResumeLayout(); }
         Invalidate(true);
     }
     void GameControls()
     {
-        string caption=steamPage ? T("STEAM LAUNCH OPTIONS","STEAM 启动选项") :
-            T("TRANSLUCENT ON HOVER","鼠标悬停时半透明") + (build.Length>0 ? "    /    " + T("BUILD ","构建 ")+build : "");
-        string headline=steamPage ?
-            (accountKnown ? (configured ? T("Launch check enabled","已启用启动检查") : T("Launch check not linked","尚未关联此应用")) : T("Manual setup available","可使用手动设置")) :
-            (!scanned ? T("Checking local files…","正在检查本地文件…") :
-             !compatible ? T("Game files unavailable","无法识别游戏文件") :
-             enabled ? T("Hover transparency is on","悬停半透明已开启") : T("Hover transparency is off","悬停半透明已关闭"));
-        string note=steamPage ? T("Checks once per Steam launch. Remove this option before uninstalling.","每次从 Steam 启动前检查一次。卸载本工具前，请先移除此启动选项。") :
-            !compatible && scanned ? T("Install Bongo Cat in Steam, finish updates and run the game once.","请在 Steam 中安装 Bongo Cat，完成更新后先运行一次游戏。") :
-            T("Checks two scene settings, saves a backup before changes and opens Steam.","检查两项场景设置，在修改前备份原文件，然后通过 Steam 启动游戏。");
-        LabelAt(caption,56,115,640,29,14,Mint,true);
-        LabelAt(headline,54,145,653,51,32,Color.White,true);
-        LabelAt(note,56,204,620,52,16,Color.FromArgb(217,232,244));
-        if (steamPage)
+        if(steamPage)
         {
-            ActionAt(T("Enable checks","启用启动检查"),688,174,194,46,Mint,Ink,delegate { Confirm("enable"); });
-            Row(false,T("Set up manually","手动设置"),T("With Steam open, paste the copied line into Bongo Cat → Properties → Launch Options. Save any previous options first.","保持 Steam 打开，将整行粘贴到 Bongo Cat → 属性 → 启动选项。请先保存原有参数。"),T("Copy launch option","复制启动选项"),CopyOption);
-            Row(true,T("Disable before uninstalling","卸载前停用"),T("Close Steam and the game. Remove only this app’s launch option. To undo the file change, use Restore original in Overview.","关闭 Steam 和游戏后，仅移除本工具的启动选项。若要撤销文件修改，请在概览中还原原版。"),T("Disable checks","停用启动检查"),delegate { Confirm("disable"); });
+            bool linked=accountKnown && configured;
+            string status=!accountKnown?T("Manual setup","可手动设置"):linked?T("Linked","已关联"):T("Not linked","未关联");
+            Hero(status,linked?Good:Neutral,T("Check before launch","启动前检查"),
+                T("Check hover transparency before each Steam launch, then exit automatically.",
+                  "每次从 Steam 启动前检查悬停设置，完成后退出。"),
+                linked?T("Disable checks","停用启动检查"):T("Enable checks","启用启动检查"),
+                delegate {Confirm(linked?"disable":"enable");},Symbol.None,accountKnown?(bool?)linked:null);
+            Row(false,T("Set up manually","手动设置"),
+                T("Save your current launch options. Paste the copied line into Bongo Cat’s Launch Options.",
+                "先保存原参数，再粘贴到游戏属性的“启动选项”。"),
+                T("Copy launch option","复制启动选项"),CopyOption);
+#if STANDALONE
+            Row(true,T("Automatic setup","自动设置"),
+                T("Close Steam and the game. Installs or updates the launcher for this account.",
+                    "退出 Steam 和游戏后，为此账户安装或更新启动器。"),
+                T("Install or repair","安装或修复"),delegate { Confirm("enable"); });
+#else
+            if(accountKnown)
+                Row(true,T("Before uninstalling","卸载前准备"),
+                    T("Disable checks for each account first. Restore your game files from Overview.",
+                      "先为每个账户停用启动检查，再回到概览还原游戏文件。"),
+                    T("Overview","概览"),delegate { ChangePage(false); });
+            else
+                Row(true,T("Disable before uninstalling","卸载前停用"),
+                    T("Close Steam and the game. This removes only the helper’s launch option and keeps backups.",
+                      "关闭 Steam 和游戏后，只移除本工具的启动选项。"),
+                    T("Disable checks","停用启动检查"),delegate { Confirm("disable"); });
+#endif
         }
         else
         {
-            if (scanned && !compatible)
-                ActionAt(T("Check details","查看详情"),688,174,194,46,Mint,Ink,Details);
-            else ActionAt(T("Check and play","检查并启动"),688,174,194,46,Mint,Ink,delegate { Confirm("play"); });
-            Row(false,T("Check on every Steam launch","每次从 Steam 启动前检查"),T("Use the Steam library or your usual game shortcut. The helper closes after launch and does not run in the background.","通过 Steam 库或原有游戏快捷方式启动。检查完成后工具随即退出，无需后台常驻。"),T("Steam setup","Steam 设置"),delegate { ChangePage(true); });
-            Row(true,T("Restore original","还原原版"),T("Close the game first. Restore only if the original matches a verified backup. Your backups will be kept.","请先关闭游戏。仅在原始内容与已验证备份完全一致时还原，备份将保留。"),T("Restore original","还原原版"),delegate { Confirm("restore"); });
+            bool missing=scanned && !compatible;
+            string status=!scanned?T("Checking…","检查中…"):missing?T("Game unavailable","游戏不可用"):
+                enabled?T("On","已开启"):T("Off","已关闭");
+            Hero(status,missing?Warning:enabled?Good:Neutral,T("Hover transparency","鼠标悬停时半透明"),
+                missing?T("Install Bongo Cat in Steam, finish updates and run it once. Then refresh here.",
+                    "请在 Steam 中完成安装和更新，运行一次游戏后再刷新。"):
+                T("Hover over the paw to see how the cat fades.\nMove away to restore full opacity.",
+                    "鼠标悬停时猫咪变淡，移开后恢复。\n试试将鼠标移到右侧猫爪上。"),
+                missing?T("Check details","查看详情"):scanned && !enabled?T("Enable and play","开启并启动"):T("Check and play","检查并启动"),
+                delegate {if(missing)Details();else Confirm("play");},missing?Symbol.Info:Symbol.Play,keepNote:missing);
+            Row(false,T("Check before launch","启动前检查"),
+                T("Checks each time you launch from Steam or a game shortcut, then exits.",
+                    "适用于 Steam 库和游戏快捷方式，检查后自动退出。"),
+                T("Steam setup","Steam 设置"),delegate { ChangePage(true); });
+            Row(true,T("Game files","游戏文件"),
+                T("Close the game first. Restore the matching original and keep the backup.",
+                    "请先关闭游戏。仅还原匹配的原始文件，保留备份。"),
+                T("Restore original","还原原版"),delegate { Confirm("restore"); });
         }
     }
     internal bool Ready { get { return scanned && !busy; } }
@@ -255,7 +422,8 @@ internal sealed class StoreWindow : Form
         if (busy) return;
         busy=true;
         SetupEngine.Chinese=chinese;
-        Redraw();
+        // The first screen already has the checking message and disabled actions.
+        if(scanned) Redraw();
         try
         {
             try { signInState=await SignInTask.Read(); }
@@ -265,7 +433,11 @@ internal sealed class StoreWindow : Form
                 build=problem="";
                 var setup=new SetupEngine();
                 try { configured=setup.IsConfigured(); accountKnown=true; } catch (Exception) { accountKnown=false; }
+#if STANDALONE
+                var status=Launcher.DesktopCheck(setup,"--status");
+#else
                 var status=Launcher.StoreCheck(setup,"--status");
+#endif
                 enabled=status.Contains(" | ON | ");
                 build=status.Split(' ')[1];
                 compatible=true;
@@ -275,6 +447,7 @@ internal sealed class StoreWindow : Form
         finally { scanned=true; busy=false; Redraw(); }
     }
     void Details() { Notice(problem + "\r\n\r\n" + T("No changes were made. Check Steam updates, then refresh. Unknown game layouts require a compatible update.","未作更改。请在 Steam 更新完成后刷新。若游戏结构改变，需等待适配版本。"),true); }
+#if !STANDALONE
     void CopyOption()
     {
         try {
@@ -285,6 +458,7 @@ internal sealed class StoreWindow : Form
                 "请仅粘贴到 Bongo Cat 的 Steam 启动选项。卸载前须移除，否则游戏可能无法启动。") + "\r\n\r\n"+setup.Option);
         } catch (Exception ex) { Notice(ex.Message,true); }
     }
+#endif
     void Backups()
     {
         try {
@@ -295,10 +469,11 @@ internal sealed class StoreWindow : Form
             else Notice(T("The first change creates a backup in Documents\\BongoCatHover\\Backups.","首次修改时会在“文档”下的 BongoCatHover\\Backups 创建备份。"));
         } catch (Exception ex) { Notice(ex.Message,true); }
     }
+#if !STANDALONE
     void HelpText()
     {
-        Notice(T("Use only with a local Steam installation of Bongo Cat. You need write access to its data folder. No telemetry is collected.\r\n\r\nIf you already use v1 or v2, disable the previous checker before linking this app. Keep your backups. To remove this app, disable its launch option for each linked Steam account, restore the original, then uninstall in Windows Settings.\r\n\r\nIf the app was removed first, clear only the HoverTransparencyHelper.exe entry in Bongo Cat’s Steam launch options. Verify game files in Steam if needed.",
-            "仅适用于本机 Steam 版 Bongo Cat。需能写入游戏数据目录。工具不收集遥测数据。\r\n\r\n若已使用 v1 或 v2，请先停用旧检查器再关联本应用。请保留备份。卸载时，请先逐一停用各 Steam 账户的启动检查，还原原版，再从 Windows 设置中卸载。\r\n\r\n若已先卸载，请在 Bongo Cat 的 Steam 启动选项中仅移除 HoverTransparencyHelper.exe 对应的参数。必要时使用 Steam 验证游戏文件。"));
+        Notice(T("Can’t click the cat? Focus the game and press F4.\r\n\r\nUse only with a local Steam installation of Bongo Cat. You need write access to its data folder. No telemetry is collected.\r\n\r\nIf you already use v1 or v2, disable the previous checker before linking this app. Keep your backups. To remove this app, disable its launch option for each linked Steam account, restore the original, then uninstall in Windows Settings.\r\n\r\nIf the app was removed first, clear only the HoverTransparencyHelper.exe entry in Bongo Cat’s Steam launch options. Verify game files in Steam if needed.",
+            "无法点击猫咪？请选中游戏窗口并按 F4。\r\n\r\n仅适用于本机 Steam 版 Bongo Cat。需能写入游戏数据目录。工具不收集遥测数据。\r\n\r\n若已使用 v1 或 v2，请先停用旧检查器再关联本应用。请保留备份。卸载时，请先逐一停用各 Steam 账户的启动检查，还原原版，再从 Windows 设置中卸载。\r\n\r\n若已先卸载，请在 Bongo Cat 的 Steam 启动选项中仅移除 HoverTransparencyHelper.exe 对应的参数。必要时使用 Steam 验证游戏文件。"));
     }
     async void Confirm(string action)
     {
@@ -348,4 +523,5 @@ internal sealed class StoreWindow : Form
         busy=false;
         Scan();
     }
+#endif
 }

@@ -22,6 +22,7 @@ public static class Capture {
         var ctor=type.GetConstructor(flags,null,new[]{typeof(bool)},null);
         var ready=type.GetProperty("Ready",flags);
         var page=type.GetMethod("ChangePage",flags);
+        var signIn=type.GetMethod("ShowSignIn",flags);
         foreach(bool zh in new[]{false,true}) {
             using(var w=(Form)ctor.Invoke(new object[]{zh})) {
                 w.StartPosition=FormStartPosition.Manual;
@@ -34,12 +35,13 @@ public static class Capture {
                     System.Threading.Thread.Sleep(15);
                     if(timer.ElapsedMilliseconds>30000) throw new Exception("Scan timed out");
                 }
-                foreach (bool setup in new[]{false,true}) {
-                    page.Invoke(w,new object[]{setup});
+                foreach (string screen in new[]{"Overview","Steam","SignIn"}) {
+                    if (screen=="SignIn") signIn.Invoke(w,null);
+                    else page.Invoke(w,new object[]{screen=="Steam"});
                     w.PerformLayout();
                     w.Refresh();
                     Application.DoEvents();
-                    string name=(zh?"zh-CN":"en-US")+(setup?"-Steam":"-Overview")+".png";
+                    string name=(zh?"zh-CN":"en-US")+"-"+screen+".png";
                     using(var b=new Bitmap(w.ClientSize.Width,w.ClientSize.Height)){
                         using(var full=new Bitmap(w.Width,w.Height)){
                             w.DrawToBitmap(full,new Rectangle(Point.Empty,w.Size));

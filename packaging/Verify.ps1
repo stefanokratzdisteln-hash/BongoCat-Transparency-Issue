@@ -19,7 +19,7 @@ function Assert-ReleaseFile([string]$Path, [string]$Name) {
     }
     $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($item.FullName)
     if ($info.ProductName -cne 'Bongo Cat Hover' -or
-        $info.ProductVersion -cne '2.2.0.0' -or $info.FileVersion -cne '2.2.0.0') {
+        $info.ProductVersion -cne '2.3.0.0' -or $info.FileVersion -cne '2.3.0.0') {
         throw "Unexpected product or version in $Name."
     }
 
@@ -60,7 +60,7 @@ function Assert-ReleaseFile([string]$Path, [string]$Name) {
 $launcherName = 'BongoCatHover.exe'
 $launcherPath = Assert-ReleaseFile $Launcher $launcherName
 if ($PSBoundParameters.ContainsKey('Setup')) {
-    $setupPath = Assert-ReleaseFile $Setup 'BongoCat-Hover-v2.2-Setup-x64.exe'
+    $setupPath = Assert-ReleaseFile $Setup 'BongoCat-Hover-v2.3-Setup-x64.exe'
     # Inspect the embedded resource without executing code from the installer.
     $assembly = [Reflection.Assembly]::ReflectionOnlyLoad([IO.File]::ReadAllBytes($setupPath))
     $resource = $assembly.GetManifestResourceInfo($launcherName)

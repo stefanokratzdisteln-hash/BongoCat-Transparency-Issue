@@ -27,7 +27,8 @@ try {
     $sources = @(
         "$repo\Launcher.cs", "$repo\LoginCompatibility.cs", "$repo\BongoCat-Layout.cs",
         "$repo\packaging\SetupEngine.cs", "$repo\packaging\SteamOptions.cs",
-        "$PSScriptRoot\StoreEngine.cs", "$PSScriptRoot\StoreWindow.cs", "$PSScriptRoot\Integration.cs"
+        "$PSScriptRoot\StoreEngine.cs", "$PSScriptRoot\StoreStyle.cs", "$PSScriptRoot\StoreArt.cs",
+        "$PSScriptRoot\StoreRipple.cs", "$PSScriptRoot\StoreWindow.cs", "$PSScriptRoot\Integration.cs"
     )
     & $csc /nologo /target:exe /platform:x64 /codepage:65001 /main:Integration `
         '/define:MSIX,TESTING,SETUP_TEST' /reference:System.Drawing.dll /reference:System.Windows.Forms.dll `

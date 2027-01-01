@@ -92,14 +92,14 @@ try {
         }
     }
 
-    # Use the previous Store source, not a relabelled version of the new package.
-    $baseline = '2222b5112e71cd4205aa230149b169b85a899680'
+    # Pin the commit behind the original annotated v2.2 tag for the upgrade test.
+    $baseline = 'd407266f2bb695bd470f4d87aae2088d6df951dc'
     $oldSource = Join-Path $work 'previous'
     $oldArchive = Join-Path $work 'previous.zip'
     & git -C (Split-Path -Parent $PSScriptRoot) archive --format=zip "--output=$oldArchive" $baseline
     if ($LASTEXITCODE) { throw 'The previous Store release is missing from the checkout.' }
     [IO.Compression.ZipFile]::ExtractToDirectory($oldArchive,$oldSource)
-    $versions = '2.0.1.0','2.2.0.0'
+    $versions = '2.2.0.0','2.3.0.0'
     $packages = @{}
     foreach ($version in $versions) {
         $output = (New-Item -ItemType Directory -Path (Join-Path $work $version)).FullName
@@ -118,16 +118,19 @@ try {
                 $meta.Version -cne $version -or $meta.ProcessorArchitecture -cne 'x64') {
                 throw 'Refusing to install a package that is not the expected preview.'
             }
-            $startup = $manifest.SelectSingleNode("//*[local-name()='Extension' and @Category='windows.startupTask']")
+            $tasks = $manifest.SelectNodes("//*[local-name()='Extension' and @Category='windows.startupTask']")
             $loginExe = $archive.GetEntry('HoverLogin.exe')
-            if ($version -ceq $versions[0]) {
-                if ($loginExe -or $startup) { throw 'Unexpected sign-in support in the previous package.' }
-            } elseif (!$loginExe -or !$startup -or $startup.Executable -cne 'HoverLogin.exe' -or
-                      $startup.StartupTask.TaskId -cne 'HoverLogin' -or $startup.StartupTask.Enabled -cne 'false') {
-                throw 'Expected one opt-in Windows sign-in task in the new package.'
+            if (!$loginExe -or $tasks.Count -ne 1 -or $tasks[0].Executable -cne 'HoverLogin.exe' -or
+                $tasks[0].EntryPoint -cne 'Windows.FullTrustApplication' -or
+                $tasks[0].StartupTask.TaskId -cne 'HoverLogin' -or $tasks[0].StartupTask.Enabled -cne 'false') {
+                throw "Expected one opt-in Windows sign-in task in $version."
             }
         } finally { $archive.Dispose() }
     }
+
+    # Release the unpacked executable before cleanup by rendering in a separate process.
+    & "$PSHOME\powershell.exe" -NoProfile -NonInteractive -STA -File "$PSScriptRoot\Test-Window.ps1" -BuildFolder (Join-Path $work $versions[1])
+    if ($LASTEXITCODE) { throw 'Offline window tests failed on the new package.' }
 
     # Private key never exported. Trust only the public leaf on this short-lived VM.
     $options = @{
@@ -158,7 +161,7 @@ try {
         }
         $family = $apps[0].PackageFamilyName
         $loginInstalled = [IO.File]::Exists((Join-Path $apps[0].InstallLocation 'HoverLogin.exe'))
-        if ($loginInstalled -ne ($version -ceq $versions[1])) { throw 'Unexpected installed sign-in executable.' }
+        if (!$loginInstalled) { throw "Missing installed sign-in executable for $version." }
         Write-Host "PASS deployed $version as $family."
         Assert-ExecutionAlias $family
     }

@@ -8,17 +8,17 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
-#if !MSIX
+#if !MSIX && !STANDALONE
 [assembly: System.Reflection.AssemblyTitle("Bongo Cat Hover Launcher")]
 [assembly: System.Reflection.AssemblyProduct("Bongo Cat Hover")]
 [assembly: System.Reflection.AssemblyDescription("Check the local hover setting before launching Bongo Cat from Steam")]
-[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.3.0.0")]
 #endif
 
 internal static partial class Launcher
 {
-#if MSIX && !TESTING
+#if (MSIX || STANDALONE) && !TESTING
     static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "BongoCatHover");
 #else
     static readonly string Home = AppDomain.CurrentDomain.BaseDirectory;
@@ -174,7 +174,7 @@ internal static partial class Launcher
         }
 #else
         try { File.WriteAllText(Path.Combine(Home, "status.txt"), DateTime.Now.ToString("s") +
-              " | v2.2 | " + msg + Environment.NewLine, Encoding.UTF8); }
+              " | v2.3 | " + msg + Environment.NewLine, Encoding.UTF8); }
 #endif
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }

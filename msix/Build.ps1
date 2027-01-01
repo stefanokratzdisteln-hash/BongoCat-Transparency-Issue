@@ -4,7 +4,7 @@
 param(
     [Parameter(Mandatory)][string]$ToolsDir,
     [Parameter(Mandatory)][string]$OutputDir,
-    [ValidatePattern('^[1-9]\d{0,4}\.\d{1,5}\.\d{1,5}\.0$')][string]$Version='2.2.0.0',
+    [ValidatePattern('^[1-9]\d{0,4}\.\d{1,5}\.\d{1,5}\.0$')][string]$Version='2.3.0.0',
     [string]$IdentityFile
 )
 $ErrorActionPreference='Stop'
@@ -70,7 +70,8 @@ $opts=@('/nologo','/target:winexe','/platform:x64','/codepage:65001','/optimize+
     "/reference:$metadataDir\Windows.ApplicationModel.winmd",
     "/win32icon:$marketing\Hover.ico","/resource:$marketing\Hover.ico,Hover.ico")
 $sources=@("$workDir\Identity.cs","$repo\Launcher.cs","$repo\LoginCompatibility.cs","$repo\BongoCat-Layout.cs",
-    "$repo\packaging\SetupEngine.cs","$repo\packaging\SteamOptions.cs","$PSScriptRoot\StoreEngine.cs","$PSScriptRoot\StoreWindow.cs")
+    "$repo\packaging\SetupEngine.cs","$repo\packaging\SteamOptions.cs","$PSScriptRoot\StoreEngine.cs",
+    "$PSScriptRoot\StoreStyle.cs","$PSScriptRoot\StoreArt.cs","$PSScriptRoot\StoreRipple.cs","$PSScriptRoot\StoreWindow.cs")
 & $csc @opts '/define:MSIX' "/win32manifest:$workDir\Desktop.manifest" "/out:$stage\$app.exe" @sources
 if ($LASTEXITCODE) {throw 'Desktop build failed.'}
 # A startupTask activates a packaged EXE without custom arguments. Keep the UI and alias separate.
