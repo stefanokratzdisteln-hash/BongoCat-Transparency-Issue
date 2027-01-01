@@ -9,6 +9,81 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.Win32;
 
+#if !MSIX
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+
+// Keep every .lnk field in UTF-16, including when a user folder contains
+// characters outside the system ANSI code page. Never resolve or open a target.
+internal sealed class SetupShortcut
+{
+    [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
+    class ShellLink { }
+
+    [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellLinkW
+    {
+        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int size, IntPtr data, uint flags);
+        void GetIDList(out IntPtr list);
+        void SetIDList(IntPtr list);
+        void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder text, int size);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string text);
+        void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int size);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string path);
+        void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder arguments, int size);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string arguments);
+        void GetHotkey(out ushort key);
+        void SetHotkey(ushort key);
+        void GetShowCmd(out int command);
+        void SetShowCmd(int command);
+        void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int size, out int index);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string path, int index);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string path, uint reserved);
+        void Resolve(IntPtr window, uint flags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string path);
+    }
+
+    internal string TargetPath, Arguments, WorkingDirectory, Description;
+
+    internal static SetupShortcut Read(string file)
+    {
+        var link = (IShellLinkW)new ShellLink();
+        try
+        {
+            ((IPersistFile)link).Load(file, 0); // STGM_READ
+            var result = new SetupShortcut();
+            const uint rawPath = 4; // SLGP_RAWPATH
+            var text = new StringBuilder(32768);
+            link.GetPath(text, text.Capacity, IntPtr.Zero, rawPath);
+            result.TargetPath = text.ToString();
+            link.GetArguments(text.Clear(), text.Capacity);
+            result.Arguments = text.ToString();
+            link.GetWorkingDirectory(text.Clear(), text.Capacity);
+            result.WorkingDirectory = text.ToString();
+            link.GetDescription(text.Clear(), text.Capacity);
+            result.Description = text.ToString();
+            return result;
+        }
+        finally { Marshal.ReleaseComObject(link); }
+    }
+
+    internal static void Create(string file, string target, string arguments, string workingDirectory, string description)
+    {
+        if (File.Exists(file)) throw new IOException("Shortcut already exists.");
+        var link = (IShellLinkW)new ShellLink();
+        try
+        {
+            link.SetPath(target);
+            link.SetArguments(arguments);
+            link.SetWorkingDirectory(workingDirectory);
+            link.SetDescription(description);
+            ((IPersistFile)link).Save(file, true);
+        }
+        finally { Marshal.ReleaseComObject(link); }
+    }
+}
+#endif
+
 // Setup never ships a game file or a user-specific Steam path.
 internal sealed partial class SetupEngine
 {
@@ -184,8 +259,7 @@ internal sealed partial class SetupEngine
         if (File.Exists(startup))
         {
             Regular(startup);
-            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
-            dynamic link = shell.CreateShortcut(startup);
+            var link = SetupShortcut.Read(startup);
             string args = link.Arguments, target = link.TargetPath;
             if (!args.Contains("\"" + Path.Combine(oldHome, "BongoCat-Hover.ps1") + "\" -Mode Watch") ||
                 !String.Equals(Path.GetFileName(target), "powershell.exe", StringComparison.OrdinalIgnoreCase))
@@ -232,12 +306,13 @@ internal sealed partial class SetupEngine
         byte[] link = File.ReadAllBytes(file);
         if (link.Length < 76 || BitConverter.ToUInt32(link, 0) != 76 ||
             (BitConverter.ToUInt32(link, 20) & 0x2000) != 0) return false;
-        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
-        dynamic shortcut = shell.CreateShortcut(file);
-        return String.Equals((string)shortcut.TargetPath, Path.Combine(Home, "BongoCatHover.exe"), StringComparison.OrdinalIgnoreCase)
-            && (string)shortcut.Arguments == "--login"
-            && String.Equals((string)shortcut.WorkingDirectory, Home, StringComparison.OrdinalIgnoreCase)
-            && (string)shortcut.Description == LoginDescription;
+        SetupShortcut shortcut;
+        try { shortcut = SetupShortcut.Read(file); }
+        catch (COMException) { return false; }
+        return String.Equals(shortcut.TargetPath, Path.Combine(Home, "BongoCatHover.exe"), StringComparison.OrdinalIgnoreCase)
+            && shortcut.Arguments == "--login"
+            && String.Equals(shortcut.WorkingDirectory, Home, StringComparison.OrdinalIgnoreCase)
+            && shortcut.Description == LoginDescription;
     }
     static string LoginConflict()
     {
@@ -284,13 +359,7 @@ internal sealed partial class SetupEngine
         string tmp = Path.Combine(Home, Guid.NewGuid().ToString("N") + ".lnk");
         try
         {
-            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
-            dynamic shortcut = shell.CreateShortcut(tmp);
-            shortcut.TargetPath = installed;
-            shortcut.Arguments = "--login";
-            shortcut.WorkingDirectory = Home;
-            shortcut.Description = LoginDescription;
-            shortcut.Save();
+            SetupShortcut.Create(tmp, installed, "--login", Home, LoginDescription);
             if (!OwnLoginLink(tmp)) throw new IOException(T("Shortcut verification failed.", "快捷方式验证失败。"));
             File.Move(tmp, login);
         }

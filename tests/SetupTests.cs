@@ -25,11 +25,9 @@ internal static class SetupTests
     }
     static void Shortcut(string path, string args, string target = null)
     {
-        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
-        dynamic link = shell.CreateShortcut(path);
-        link.TargetPath = target ?? Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
-        link.Arguments = args;
-        link.Save(); // Only a fixture in the temporary directory. Never executed.
+        // Test fixtures are always absolute, local, and never executed.
+        target = target ?? Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+        SetupShortcut.Create(path,target,args,Path.GetDirectoryName(target),"Existing shortcut");
     }
 
     [STAThread]
@@ -43,7 +41,7 @@ internal static class SetupTests
     {
         SetupEngine.Chinese = false;
         string steam = P("Steam"), apps = P("Library A", "steamapps");
-        string docs = P("Docs \u732b"), local = P("Local"), start = P("Startup");
+        string docs = P("Docs \u732b \ud55c\uae00"), local = P("Local \u00e9"), start = P("Startup \u732b");
         string profile = P(@"Steam\userdata\7\config\localconfig.vdf");
         string other = P(@"Steam\userdata\8\config\localconfig.vdf");
         string game = Path.Combine(apps, @"common\BongoCat"), data = Path.Combine(game, "BongoCat_Data");
@@ -92,9 +90,13 @@ internal static class SetupTests
         File.WriteAllText(installed,"old launcher");
         Blocked(setup,"login-on","Install this version");
         File.Copy(P("payload.exe"),installed,true);
-        foreach(string previous in new[] { Path.Combine(setup.Home,"BongoCatLogin.exe"), "other.exe", installed })
+        foreach(string previous in new[] { Path.Combine(setup.Home,"BongoCatLogin.exe"), P("other.exe"), installed })
         {
             Shortcut(login,"--login",previous);
+            var previousLink = SetupShortcut.Read(login);
+            Check(String.Equals(previousLink.TargetPath,previous,StringComparison.OrdinalIgnoreCase) &&
+                  previousLink.Arguments=="--login" && previousLink.Description=="Existing shortcut",
+                  "Existing Unicode fixture did not round-trip.");
             string saved = Digest(login);
             Blocked(setup,"login-on","Another sign-in");
             Blocked(setup,"login-off","Another sign-in");
@@ -103,11 +105,10 @@ internal static class SetupTests
         }
         setup.Apply("login-on");
         string verified = Digest(login);
-        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
-        dynamic actual = shell.CreateShortcut(login);
-        Check(String.Equals((string)actual.TargetPath,installed,StringComparison.OrdinalIgnoreCase) &&
-              (string)actual.Arguments=="--login" &&
-              String.Equals((string)actual.WorkingDirectory,setup.Home,StringComparison.OrdinalIgnoreCase) &&
+        var actual = SetupShortcut.Read(login);
+        Check(String.Equals(actual.TargetPath,installed,StringComparison.OrdinalIgnoreCase) &&
+              actual.Arguments=="--login" &&
+              String.Equals(actual.WorkingDirectory,setup.Home,StringComparison.OrdinalIgnoreCase) &&
               (BitConverter.ToUInt32(File.ReadAllBytes(login),20) & 0x2000)==0,"Unexpected startup link.");
         setup.Apply("login-on");
         Check(Digest(login)==verified,"Re-enabling replaced the shortcut.");
@@ -115,7 +116,7 @@ internal static class SetupTests
         setup.Apply("login-off");
         Check(!File.Exists(login) && Digest(profile)==conflict && Digest(other)==clean && Digest(scene)==offHash,
             "Sign-in changes must leave profiles and the game alone.");
-        Console.WriteLine("PASS sign-in opt-in, existing shortcuts, compatibility, ordinary permissions and independent removal");
+        Console.WriteLine("PASS sign-in opt-in, Unicode shortcuts, conflicts, compatibility, ordinary permissions and independent removal");
 
         SteamOptions.Set(profile,"-existing",false);
         setup.Apply("install");
@@ -137,7 +138,7 @@ internal static class SetupTests
         Console.WriteLine("PASS embedded launcher, repeat install, enable, disable and byte-exact restore");
 
         var upgrade = new SetupEngine(P("Upgrade"),local,start,steam,7);
-        string old = P(@"Local\BongoCatHover"), backup = Path.Combine(old,"Backups","90",offHash+".original");
+        string old = Path.Combine(local,"BongoCatHover"), backup = Path.Combine(old,"Backups","90",offHash+".original");
         string flag = Path.Combine(old,"watch.enabled"), link = Path.Combine(start,"BongoCat Hover.lnk");
         Directory.CreateDirectory(Path.GetDirectoryName(backup));
         File.WriteAllText(flag,"BongoCat 3419430");
@@ -148,6 +149,7 @@ internal static class SetupTests
         Shortcut(link,"-NoProfile -File \"unrelated.ps1\"");
         Blocked(upgrade,"install","unrelated startup");
         Check(File.Exists(flag) && File.Exists(link) && Digest(profile)==clean,"Unrelated shortcut touched.");
+        File.Delete(link);
         Shortcut(link,"-NoProfile -File \""+Path.Combine(old,"BongoCat-Hover.ps1")+"\" -Mode Watch");
         upgrade.Apply("install");
         Check(!File.Exists(flag) && !File.Exists(link) && Digest(backup)==offHash &&
