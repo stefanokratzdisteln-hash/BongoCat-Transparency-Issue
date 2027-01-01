@@ -25,6 +25,14 @@ This unofficial utility backs up `BongoCat_Data\level0` before changing two valu
 
 > **If you cannot click the cat**, focus Bongo Cat using the taskbar or **Alt+Tab**, then press **F4**. This turns off hover transparency for the current session and also exits Gaming Mode.
 
+## Hover preview
+
+| Pointer away | Pointer over the cat | In-game settings |
+| :---: | :---: | :---: |
+| [<img src="./docs/screenshots/bongo-cat-normal.png" width="255" alt="Bongo Cat and the drums are fully visible">](./docs/screenshots/bongo-cat-normal.png) | [<img src="./docs/screenshots/bongo-cat-hover.png" width="315" alt="The cat and drums fade while the emote menu stays visible">](./docs/screenshots/bongo-cat-hover.png) | [<img src="./docs/screenshots/bongo-cat-settings.png" width="200" alt="Translucent On Hover is checked in Bongo Cat’s Interaction settings">](./docs/screenshots/bongo-cat-settings.png) |
+
+In Bongo Cat, open **Settings → Interaction** to check that **Translucent On Hover** is enabled. The **1s** timeout shown here is an example. Select any screenshot to see it at full size.
+
 ## Choose a version
 
 | Version | When it runs | What happens at Windows sign-in |

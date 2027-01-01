@@ -1,3 +1,18 @@
+<p>
+  <a href="https://apps.microsoft.com/detail/9N4TP2MHV8LW">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/en-us%20light.svg">
+      <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get Hover Transparency Helper from the Microsoft Store" width="161" height="44">
+    </picture>
+  </a>
+  <a href="https://apps.microsoft.com/detail/9N4TP2MHV8LW">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/zh-cn%20light.svg">
+      <img src="https://get.microsoft.com/images/zh-cn%20dark.svg" alt="从微软商店获取 Hover Transparency Helper" width="161" height="44">
+    </picture>
+  </a>
+</p>
+
 **[Get Hover Transparency Helper v2.2 from the Microsoft Store](https://apps.microsoft.com/detail/9N4TP2MHV8LW) (recommended)**
 
 v2.2 (`2.2.0.0`) is now available on the Microsoft Store for Windows x64. The Store signs the package and delivers updates. You’ll need Steam and Bongo Cat installed separately.

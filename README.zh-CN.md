@@ -25,6 +25,14 @@
 
 > **如果无法点击猫咪**，请通过任务栏或 **Alt+Tab** 切回 Bongo Cat，再按 **F4**。这会关闭本次运行的悬停半透明，同时退出游戏模式。
 
+## 悬停效果预览
+
+| 鼠标移开 | 鼠标悬停 | 游戏内设置 |
+| :---: | :---: | :---: |
+| [<img src="./docs/screenshots/bongo-cat-normal.png" width="255" alt="猫咪和鼓正常显示，完全不透明">](./docs/screenshots/bongo-cat-normal.png) | [<img src="./docs/screenshots/bongo-cat-hover.png" width="315" alt="猫咪和鼓变为半透明，表情菜单仍清晰可见">](./docs/screenshots/bongo-cat-hover.png) | [<img src="./docs/screenshots/bongo-cat-settings.png" width="200" alt="Bongo Cat 的交互设置中已勾选鼠标悬停时半透明">](./docs/screenshots/bongo-cat-settings.png) |
+
+在 Bongo Cat 中打开 **设置 → 交互设置**，确认已勾选 **鼠标悬停时半透明**。图中的 **1 秒**超时时间仅为示例。点击任意截图可查看原图。
+
 ## 选择版本
 
 | 版本 | 检查时机 | 登录 Windows 后的行为 |
