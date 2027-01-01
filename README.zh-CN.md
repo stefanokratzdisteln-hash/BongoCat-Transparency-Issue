@@ -6,11 +6,11 @@
 
 让 Windows Steam 版 Bongo Cat（应用编号 `3419430`）默认开启**鼠标悬停时半透明**。把鼠标移到猫咪上，猫咪会变淡，移开后恢复。
 
-**[从微软商店获取 Hover Transparency Helper](https://apps.microsoft.com/detail/9N4TP2MHV8LW)**（推荐）。当前上架版本为 `2.0.1.0`。计划在 `2.2.0.0` 中加入 Windows 登录启动功能，该更新尚待商店审核。
+**[从微软商店安装 Hover Transparency Helper](https://apps.microsoft.com/detail/9N4TP2MHV8LW)（推荐）**
 
-**[GitHub v2.2 安装包（Windows x64）](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.2/BongoCat-Hover-v2.2-Setup-x64.exe)** · [SHA-256 校验文件](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.2/SHA256SUMS.txt) · [v2.2 发布说明](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2)
+**v2.2 已正式上架微软商店**，适用于 Windows x64，程序包版本为 `2.2.0.0`。商店负责签名和提供更新。新版支持登录 Windows 后自动启动 Bongo Cat，此功能默认关闭。
 
-GitHub v2.2 安装包**未经代码签名**，支持可选的登录启动。Windows 可能显示“未知发布者”。校验值可用于核对文件内容，无法验证发布者身份。[签名工作流](./.github/workflows/windows.yml)为独立签名版保留了 `v2.2-signed` 标签，须等 SignPath Foundation 批准并通过两项签名验证后才可发布。
+下方仍提供 GitHub v2.2 独立安装包以及原版 v1、v2 的下载链接。
 
 [代码签名政策](./CODE_SIGNING.md) · [MIT 许可证](./LICENSE) · [Windows 构建结果](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/actions/workflows/windows.yml) · [全部版本](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases)
 
@@ -22,20 +22,24 @@ GitHub v2.2 安装包**未经代码签名**，支持可选的登录启动。Wind
 
 | 版本 | 检查时机 | 登录 Windows 后的行为 |
 | --- | --- | --- |
-| [v1 · 托盘常驻版](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1) | PowerShell 常驻托盘，每 10 秒检查一次。 | 启动托盘监控程序，保留 Steam 启动选项。 |
+| **[微软商店版 v2.2](https://apps.microsoft.com/detail/9N4TP2MHV8LW)（推荐）** | 可单次检查，也可在每次通过 Steam 启动时检查。 | 可通过 Windows 启动任务自动启动游戏。 |
+| [GitHub v2.2](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2) | 启动时检查，按需修复后退出。 | 可通过当前 Windows 用户的快捷方式自动启动游戏。 |
 | [v2 · 原版安装包](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/BongoCat-Hover-v2-Setup-x64.exe) | 每次通过 Steam 启动前检查一次，随后退出。 | 不自动启动游戏。 |
-| GitHub v2.2 | 启动时检查，按需修复后退出。 | 可通过当前 Windows 用户的快捷方式自动启动游戏。 |
-| [微软商店版](https://apps.microsoft.com/detail/9N4TP2MHV8LW) | 可单次检查并启动，也可关联每次 Steam 启动。 | 需等待 `2.2.0.0` 通过商店审核并安装该更新。 |
+| [v1 · 托盘常驻版](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1) | PowerShell 常驻托盘，每 10 秒检查一次。 | 启动托盘监控程序，保留 Steam 启动选项。 |
 
 **只保留一套检查工具和一个登录启动项。** 如果现有方案已能正常开机启动，可继续使用。切换版本前，请先停用旧版检查器和登录启动项，并保留备份。[v2 校验文件](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2/SHA256SUMS.txt) · [v2 发布说明](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2) · [v2 源码](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v2)
 
 ## 安装微软商店版
 
-1. 通过 Steam 安装 Bongo Cat 并运行一次。退出游戏，从上方链接安装 **Hover Transparency Helper**。
+1. 通过 Steam 安装 Bongo Cat 并运行一次。退出游戏，在微软商店安装或更新 **Hover Transparency Helper**。
 2. 选择**概览 → 检查并启动**可执行单次检查。如需在每次通过 Steam 启动时检查，请先退出 Steam 和游戏，再选择 **Steam 设置 → 启用启动检查**。
 3. 卸载前，如果已启用登录启动，请先将其关闭。退出 Steam 和游戏，为每个已关联的账户选择 **Steam 设置 → 停用启动检查**，再选择**概览 → 还原原版**。最后从 Windows 设置卸载。[商店版指南](./msix/README.md) · [隐私政策](./msix/PRIVACY.md)
 
 ## 安装 GitHub v2.2 或 v2
+
+[GitHub v2.2 安装包（Windows x64）](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.2/BongoCat-Hover-v2.2-Setup-x64.exe) · [SHA-256 校验文件](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/download/v2.2/SHA256SUMS.txt) · [v2.2 发布说明](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2.2)
+
+GitHub v2.2 安装包**未经代码签名**，Windows 可能显示“未知发布者”。校验值可用于核对文件内容，无法验证发布者身份。[签名工作流](./.github/workflows/windows.yml)为独立签名版保留了 `v2.2-signed` 标签，须等 SignPath Foundation 批准并通过两项签名验证后才可发布。
 
 请使用装有 .NET Framework 4.8 的 Windows x64 系统和本地 Steam 库。先安装 Bongo Cat 并至少运行一次。两个安装包都已包含编译好的启动器。
 
@@ -68,8 +72,8 @@ Get-FileHash -Algorithm SHA256 .\BongoCat-Hover-v2.2-Setup-x64.exe
 
 | 版本 | 开启方式 | 关闭方式（保留 Steam 设置） |
 | --- | --- | --- |
+| 微软商店版 v2.2 | **登录启动 → 启用登录启动** | **登录启动 → 停用登录启动** |
 | GitHub v2.2 | 安装完成后，在安装器中选择 **Windows 登录启动… → 启用**。 | **Windows 登录启动… → 移除登录快捷方式** |
-| 商店版 `2.2.0.0` 获批后 | **登录启动 → 启用登录启动** | **登录启动 → 停用登录启动** |
 
 GitHub v2.2 会在当前用户的启动文件夹中添加 `Bongo Cat (Steam).lnk`。若有同名的其他快捷方式，安装器会保留原文件并提示冲突。按 **Win+R**，输入 `shell:startup`，核实原快捷方式后再决定是否移走。商店版使用 Windows 启动任务。若 Windows 已禁用该任务，请从**设置 → 应用 → 启动**中管理。
 

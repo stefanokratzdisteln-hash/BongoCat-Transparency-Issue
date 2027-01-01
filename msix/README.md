@@ -2,7 +2,9 @@
 
 [English](#hover-transparency-helper--msix) · [简体中文](#微软商店版本)
 
-The Microsoft Store update candidate **2.2.0.0** adds optional Bongo Cat launch at Windows sign-in. The [v1 source](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1), [v2 installer](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2) and SignPath workflow remain separate. This page describes the candidate build. Check the version installed on your device before following the new steps.
+**[Install or update Hover Transparency Helper from the Microsoft Store](https://apps.microsoft.com/detail/9N4TP2MHV8LW) (recommended)**
+
+v2.2 (`2.2.0.0`) is now available on the Microsoft Store. You can optionally start Bongo Cat at Windows sign-in. The original [v1 source](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1) and [v2 installer](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2) remain available on GitHub.
 
 ## Using the packaged app
 
@@ -61,7 +63,9 @@ Retest the final identity and version on a clean Windows device. Check the Windo
 
 # 微软商店版本
 
-微软商店候选更新 **2.2.0.0** 新增可选的 Windows 登录启动功能。原有 [v1 源码](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1)、[v2 安装包](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2)和 SignPath 工作流独立保留。本文介绍候选版本，使用新功能前请先核对本机安装的版本。
+**[从微软商店安装或更新 Hover Transparency Helper](https://apps.microsoft.com/detail/9N4TP2MHV8LW)（推荐）**
+
+v2.2（`2.2.0.0`）已正式上架微软商店，支持登录 Windows 后自动启动 Bongo Cat，可按需开启。GitHub 上仍提供原版 [v1 源码](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/tree/v1)和 [v2 安装包](https://github.com/stefanokratzdisteln-hash/BongoCat-Transparency-Issue/releases/tag/v2)。
 
 ## 使用
 
